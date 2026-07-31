@@ -1,6 +1,12 @@
 import "server-only";
 import { resend, TRANSACTIONAL_FROM_EMAIL } from "@/lib/resend";
 import { TOTAL_TESTS, QUESTIONS_PER_TEST } from "@/lib/tests";
+import {
+  isLaunchOfferActive,
+  REGULAR_PRICE_LIFETIME_GBP,
+  LAUNCH_PRICE_LIFETIME_GBP,
+  LAUNCH_OFFER_ENDS,
+} from "@/lib/pricing";
 
 const APP_NAME = "Life in UK Mocks";
 const BRAND_COLOR = "#4f46e5";
@@ -261,5 +267,95 @@ export async function sendRenewalReminderEmail({
     });
   } catch (error) {
     console.error("Failed to send renewal reminder email:", error);
+  }
+}
+
+function formatGbp(amount: number) {
+  return `£${amount.toFixed(2)}`;
+}
+
+/**
+ * Pure render for the one-off "upgrade reminder" campaign email (not
+ * triggered by any automated flow) - separated from sendUpgradeReminderEmail
+ * so a preview route can show the exact HTML without calling Resend.
+ */
+export function renderUpgradeReminderEmail({ name }: { name?: string | null }) {
+  const firstName = name?.split(" ")[0] ? escapeHtml(name.split(" ")[0]) : undefined;
+  const pricingUrl = siteUrl("/#pricing");
+  const launchActive = isLaunchOfferActive();
+  // LAUNCH_OFFER_ENDS is stored as 23:59:59 UTC on the intended last day -
+  // must pin timeZone, otherwise a server running east of Greenwich rolls
+  // this into the next calendar day.
+  const offerEndsDate = new Intl.DateTimeFormat("en-GB", {
+    dateStyle: "long",
+    timeZone: "Europe/London",
+  }).format(LAUNCH_OFFER_ENDS);
+
+  const subject = launchActive
+    ? `Your ${formatGbp(LAUNCH_PRICE_LIFETIME_GBP)} launch price ends ${new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", timeZone: "Europe/London" }).format(LAUNCH_OFFER_ENDS)}`
+    : `Still preparing for the Life in the UK Test?`;
+
+  const html = emailShell(
+    launchActive
+      ? `Lifetime Access is ${formatGbp(LAUNCH_PRICE_LIFETIME_GBP)} until ${offerEndsDate} - then it goes back up to ${formatGbp(REGULAR_PRICE_LIFETIME_GBP)}.`
+      : `You've tried Test 1 free - here's what unlocking the rest gets you.`,
+    `
+      <p style="margin:0 0 16px;">Hi${firstName ? ` ${firstName}` : ""},</p>
+      <p style="margin:0 0 16px;">
+        You created a ${APP_NAME} account and tried Mock Test 1 for free - but your
+        account still doesn't have full access to the other ${TOTAL_TESTS - 1} tests.
+      </p>
+      <p style="margin:0 0 8px;">Full access includes:</p>
+      <ul style="margin:0 0 16px;padding-left:20px;list-style:none;">
+        <li style="margin-bottom:4px;">✅ All ${TOTAL_TESTS} mock tests, ${QUESTIONS_PER_TEST} questions each</li>
+        <li style="margin-bottom:4px;">✅ A plain-English explanation for every answer</li>
+        <li style="margin-bottom:4px;">✅ Memory tips and quick rules to help facts stick</li>
+        <li>✅ With Lifetime Access: our 100% Pass Guarantee</li>
+      </ul>
+      ${
+        launchActive
+          ? `<p style="margin:0 0 16px;">
+              For a limited time, Lifetime Access is <strong>${formatGbp(LAUNCH_PRICE_LIFETIME_GBP)}</strong>
+              <span style="text-decoration:line-through;color:#94a3b8;">${formatGbp(REGULAR_PRICE_LIFETIME_GBP)}</span> -
+              a one-time payment, kept forever. This price ends <strong>${offerEndsDate}</strong>.
+            </p>`
+          : `<p style="margin:0 0 16px;">
+              Lifetime Access is a one-time payment of ${formatGbp(REGULAR_PRICE_LIFETIME_GBP)} that
+              never expires, or you can subscribe monthly instead.
+            </p>`
+      }
+      ${button("See Plans & Pricing", pricingUrl)}
+      ${fallbackLink(pricingUrl)}
+      <p style="margin:24px 0 16px;">
+        Questions before you decide? Just reply to this email or contact us at
+        <a href="mailto:support@lifeinukmocks.co.uk" style="color:${BRAND_COLOR};">support@lifeinukmocks.co.uk</a>.
+      </p>
+      <p style="margin:0 0 4px;">Good luck with your preparation!</p>
+      <p style="margin:0;">The ${APP_NAME} Team</p>
+    `
+  );
+
+  return { subject, html };
+}
+
+/**
+ * Sends the campaign email rendered above. Returns a boolean instead of
+ * swallowing errors silently like the automated flows above, since a
+ * bulk-send script needs per-recipient success/failure to report back.
+ */
+export async function sendUpgradeReminderEmail({
+  email,
+  name,
+}: {
+  email: string;
+  name?: string | null;
+}): Promise<boolean> {
+  const { subject, html } = renderUpgradeReminderEmail({ name });
+  try {
+    await resend.emails.send({ from: FROM, to: email, subject, html });
+    return true;
+  } catch (error) {
+    console.error("Failed to send upgrade reminder email:", error);
+    return false;
   }
 }

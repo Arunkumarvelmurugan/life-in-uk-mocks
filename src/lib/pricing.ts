@@ -5,7 +5,10 @@
 // "founding member" rate, not a first-cycle-only intro price. New signups
 // after the window automatically get the regular price - no manual
 // follow-up needed, this just compares against the date below.
-export const LAUNCH_OFFER_ENDS = new Date("2026-08-17T23:59:59Z");
+// Stored as 22:59:59Z, not 23:59:59Z: this is meant to be end-of-day on 17
+// August in UK time, and August is British Summer Time (UTC+1) - 23:59:59Z
+// would actually be 00:59:59 on the 18th in London.
+export const LAUNCH_OFFER_ENDS = new Date("2026-08-17T22:59:59Z");
 
 export function isLaunchOfferActive(now: Date = new Date()): boolean {
   return now < LAUNCH_OFFER_ENDS;
