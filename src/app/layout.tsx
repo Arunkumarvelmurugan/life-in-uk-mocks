@@ -17,7 +17,7 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-const SITE_URL = "https://lifeinukmocks.co.uk";
+const SITE_URL = process.env.SITE_URL ?? "http://localhost:3000";
 const OG_TITLE = "Pass the Life in the UK Test 2026";
 const OG_DESCRIPTION =
   "17 realistic mock tests with full explanations, memory tips and quick rules to help you pass first time.";
