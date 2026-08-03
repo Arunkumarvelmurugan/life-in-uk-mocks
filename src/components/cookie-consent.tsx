@@ -29,23 +29,47 @@ export function CookieConsentProvider({ children }: { children: ReactNode }) {
   });
 
   useEffect(() => {
-    const stored = localStorage.getItem(STORAGE_KEY);
+    // localStorage can throw (not just return null) in real Safari/WebKit
+    // contexts - in-app browsers (Instagram, TikTok, etc. identify as
+    // Safari), strict Private Browsing, or "Prevent Cross-Site Tracking"
+    // combined with certain embeds. This component wraps the entire app in
+    // the root layout, so an uncaught throw here would take the whole site
+    // down to a blank page (root-layout errors skip the per-route
+    // error.tsx and only global-error.tsx can catch them).
+    let stored: string | null = null;
+    try {
+      stored = localStorage.getItem(STORAGE_KEY);
+    } catch {
+      // Storage unavailable - treat as "no choice made yet" and keep going.
+    }
     // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage is only readable client-side, so this has to run after mount
     setState({ status: stored === "accepted" || stored === "rejected" ? stored : null, loaded: true });
   }, []);
 
   function accept() {
-    localStorage.setItem(STORAGE_KEY, "accepted");
+    try {
+      localStorage.setItem(STORAGE_KEY, "accepted");
+    } catch {
+      // Storage unavailable - consent still applies for this session via state.
+    }
     setState({ status: "accepted", loaded: true });
   }
 
   function reject() {
-    localStorage.setItem(STORAGE_KEY, "rejected");
+    try {
+      localStorage.setItem(STORAGE_KEY, "rejected");
+    } catch {
+      // Storage unavailable - consent still applies for this session via state.
+    }
     setState({ status: "rejected", loaded: true });
   }
 
   function reset() {
-    localStorage.removeItem(STORAGE_KEY);
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // Storage unavailable - nothing to remove.
+    }
     setState({ status: null, loaded: true });
   }
 
