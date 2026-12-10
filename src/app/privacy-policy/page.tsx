@@ -37,11 +37,12 @@ const sections: Section[] = [
         "provide the Service, including saving and displaying your mock test progress and scores;",
         "process payments and manage your subscription, including renewals and cancellations;",
         "send transactional emails - for example, a welcome email when you sign up, and a payment confirmation when you make a purchase or your subscription renews;",
+        "email account holders about our paid plans - you can opt out at any time by replying 'unsubscribe' or contacting us;",
         "respond to messages you send via our Contact Us page;",
         "detect and prevent fraud, abuse, and unauthorised access;",
         "analyse test results in aggregated and anonymised form - for example, to identify which questions are most commonly answered incorrectly, to improve our content, or to publish general statistics. We will not publish this data in a way that identifies you personally without your consent.",
       ]),
-      p(`We do not sell your personal data, and we do not use it for third-party advertising or targeted marketing.`),
+      p(`We do not sell your personal data, and we do not use it for third-party advertising.`),
     ],
   },
   {
@@ -50,7 +51,7 @@ const sections: Section[] = [
       p(`We rely on the following legal bases under UK GDPR:`),
       ul([
         "Performance of a contract - to create your account, provide the Service, and process payments you request.",
-        "Legitimate interests - to keep the Service secure, prevent abuse, understand aggregate usage patterns, and improve our content, in each case balanced against your rights and interests.",
+        "Legitimate interests - to keep the Service secure, prevent abuse, understand aggregate usage patterns, and improve our content, and tell account holders about our paid plans, in each case balanced against your rights and interests.",
         "Consent - where you voluntarily submit information via our Contact Us page, or where otherwise required by law.",
         "Legal obligation - where we need to retain payment records for accounting, tax, or regulatory purposes.",
       ]),
@@ -72,7 +73,7 @@ const sections: Section[] = [
         "Google - to provide sign-in (Google OAuth). See Google's Privacy Policy.",
         "Stripe - to process payments and manage subscriptions. See Stripe's Privacy Policy.",
         "Supabase - to host our database and authentication infrastructure.",
-        "Resend - to deliver transactional emails (welcome emails, payment confirmations, and contact form notifications).",
+        "Resend - to deliver transactional emails (welcome emails, payment confirmations, and contact form notifications) and emails about our paid plans.",
         "Google Analytics - to understand how the Service is used, only if you have accepted analytics cookies. See Google's Privacy Policy.",
       ]),
       p(`We do not share your personal data with any other third party for their own marketing purposes. We may disclose personal data if required to do so by law, regulation, or a valid request from a public authority.`),
@@ -149,7 +150,7 @@ export default function PrivacyPolicyPage() {
       <div className="mx-auto max-w-3xl">
       <PageHeading title="Privacy Policy">
         <p>Life in UK Mocks</p>
-        <p className="mt-1 text-sm">Last updated: 15 July 2026</p>
+        <p className="mt-1 text-sm">Last updated: 10 December 2026</p>
       </PageHeading>
 
       <div className="mt-10 flex flex-col gap-10">

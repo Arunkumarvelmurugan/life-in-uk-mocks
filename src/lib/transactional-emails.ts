@@ -298,12 +298,12 @@ export function renderUpgradeReminderEmail({ name }: { name?: string | null }) {
   const html = emailShell(
     launchActive
       ? `Lifetime Access is ${formatGbp(LAUNCH_PRICE_LIFETIME_GBP)} until ${offerEndsDate} - then it goes back up to ${formatGbp(REGULAR_PRICE_LIFETIME_GBP)}.`
-      : `You've tried Test 1 free - here's what unlocking the rest gets you.`,
+      : `Mock Test 1 is free - here's what unlocking the rest gets you.`,
     `
       <p style="margin:0 0 16px;">Hi${firstName ? ` ${firstName}` : ""},</p>
       <p style="margin:0 0 16px;">
-        You created a ${APP_NAME} account and tried Mock Test 1 for free - but your
-        account still doesn't have full access to the other ${TOTAL_TESTS - 1} tests.
+        You created a ${APP_NAME} account, which includes Mock Test 1 for free. The
+        other ${TOTAL_TESTS - 1} tests aren't unlocked yet.
       </p>
       <p style="margin:0 0 8px;">Full access includes:</p>
       <ul style="margin:0 0 16px;padding-left:20px;list-style:none;">
@@ -332,6 +332,9 @@ export function renderUpgradeReminderEmail({ name }: { name?: string | null }) {
       </p>
       <p style="margin:0 0 4px;">Good luck with your preparation!</p>
       <p style="margin:0;">The ${APP_NAME} Team</p>
+      <p style="margin:24px 0 0;font-size:12px;color:#64748b;">
+        Don't want emails like this? Reply "unsubscribe" and we won't send any more.
+      </p>
     `
   );
 
@@ -352,7 +355,20 @@ export async function sendUpgradeReminderEmail({
 }): Promise<boolean> {
   const { subject, html } = renderUpgradeReminderEmail({ name });
   try {
-    await resend.emails.send({ from: FROM, to: email, subject, html });
+    // replyTo matters: FROM is a no-reply address, and this email asks people
+    // to reply "unsubscribe". Resend reports API failures in `error` rather
+    // than throwing, so it has to be checked explicitly.
+    const { error } = await resend.emails.send({
+      from: FROM,
+      to: email,
+      replyTo: "support@lifeinukmocks.co.uk",
+      subject,
+      html,
+    });
+    if (error) {
+      console.error("Failed to send upgrade reminder email:", error);
+      return false;
+    }
     return true;
   } catch (error) {
     console.error("Failed to send upgrade reminder email:", error);
