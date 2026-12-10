@@ -43,7 +43,7 @@ const UNLOCKS = [
   },
   {
     icon: Zap,
-    color: "violet",
+    color: "neutral",
     title: "Quick Memory Rule",
     description: "A short rule to help you remember it.",
   },
@@ -52,7 +52,7 @@ const UNLOCKS = [
 const UNLOCK_COLOR_CLASSES: Record<string, string> = {
   success: "border-success-border bg-success-bg text-success",
   amber: "border-warning-border bg-warning-bg text-warning",
-  violet: "border-violet-500/20 bg-violet-500/5 text-violet-600 dark:text-violet-400",
+  neutral: "border-card-border bg-muted text-primary",
 };
 
 // Splits a Quick Memory Rule string into its short "X → Y" facts (rendered
@@ -70,7 +70,7 @@ export function DemoQuestionCard() {
   const isAnswered = selected !== null;
 
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-6 rounded-2xl border border-card-border bg-card p-5 shadow-sm sm:p-6">
+    <div className="mx-auto flex max-w-2xl flex-col gap-6 rounded-card border border-card-border bg-card p-5 sm:p-6">
       <div>
         <div className="mb-3 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
@@ -86,7 +86,7 @@ export function DemoQuestionCard() {
           </span>
         </div>
 
-        <p className="mb-8 text-2xl font-semibold leading-snug tracking-tight sm:text-[1.65rem]">
+        <p className="mb-8 font-serif text-2xl leading-snug sm:text-[1.65rem]">
           {DEMO_QUESTION.question}
         </p>
 
@@ -182,10 +182,10 @@ export function DemoQuestionCard() {
               </div>
             </div>
 
-            <div className="flex gap-3 rounded-xl border border-violet-500/20 bg-violet-500/5 p-4">
-              <Zap size={18} className="mt-0.5 shrink-0 text-violet-600 dark:text-violet-400" />
+            <div className="flex gap-3 rounded-xl border border-card-border bg-muted p-4">
+              <Zap size={18} className="mt-0.5 shrink-0 text-primary" />
               <div>
-                <p className="mb-1 font-semibold text-violet-600 dark:text-violet-400">
+                <p className="mb-1 font-semibold text-primary">
                   Quick Memory Rule
                 </p>
                 {(() => {

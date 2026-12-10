@@ -1,5 +1,6 @@
 import "server-only";
 import { resend, TRANSACTIONAL_FROM_EMAIL } from "@/lib/resend";
+import { supabaseAdmin } from "@/lib/supabase";
 import { TOTAL_TESTS, QUESTIONS_PER_TEST } from "@/lib/tests";
 import {
   isLaunchOfferActive,
@@ -342,9 +343,11 @@ export function renderUpgradeReminderEmail({ name }: { name?: string | null }) {
 }
 
 /**
- * Sends the campaign email rendered above. Returns a boolean instead of
- * swallowing errors silently like the automated flows above, since a
- * bulk-send script needs per-recipient success/failure to report back.
+ * Sends the campaign email rendered above, unless the user has opted out
+ * (users.marketing_opted_out_at, see scripts/add-marketing-opt-out.sql). The
+ * check lives here so no bulk send can forget it. Returns the outcome instead
+ * of swallowing errors like the automated flows above, since a bulk-send
+ * script needs a per-recipient result to report back.
  */
 export async function sendUpgradeReminderEmail({
   email,
@@ -352,9 +355,22 @@ export async function sendUpgradeReminderEmail({
 }: {
   email: string;
   name?: string | null;
-}): Promise<boolean> {
+}): Promise<"sent" | "opted-out" | "failed"> {
   const { subject, html } = renderUpgradeReminderEmail({ name });
   try {
+    // If the opt-out status can't be read, don't send.
+    const { data: optedOut, error: lookupError } = await supabaseAdmin
+      .from("users")
+      .select("id")
+      .eq("email", email)
+      .not("marketing_opted_out_at", "is", null)
+      .limit(1);
+    if (lookupError) {
+      console.error("Failed to check email opt-out:", lookupError.message);
+      return "failed";
+    }
+    if (optedOut.length > 0) return "opted-out";
+
     // replyTo matters: FROM is a no-reply address, and this email asks people
     // to reply "unsubscribe". Resend reports API failures in `error` rather
     // than throwing, so it has to be checked explicitly.
@@ -367,11 +383,11 @@ export async function sendUpgradeReminderEmail({
     });
     if (error) {
       console.error("Failed to send upgrade reminder email:", error);
-      return false;
+      return "failed";
     }
-    return true;
+    return "sent";
   } catch (error) {
     console.error("Failed to send upgrade reminder email:", error);
-    return false;
+    return "failed";
   }
 }

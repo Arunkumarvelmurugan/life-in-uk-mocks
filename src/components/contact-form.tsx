@@ -4,6 +4,10 @@ import { useState, useActionState } from "react";
 import { Send, CheckCircle2, AlertCircle, User, Mail, Tag, MessageSquare } from "lucide-react";
 import { submitContactMessage, type ContactFormState } from "@/lib/contact-actions";
 import { buttonClass } from "@/lib/ui";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Textarea } from "@/components/ui/textarea";
 
 const TOPICS = [
   { value: "general", label: "General question" },
@@ -15,8 +19,16 @@ const TOPICS = [
 
 const initialState: ContactFormState = { status: "idle" };
 
-const inputClasses =
-  "w-full rounded-btn border border-card-border bg-card py-2.5 pl-10 pr-4 text-sm outline-none transition-colors focus:border-primary";
+// Extra left padding leaves room for each field's icon.
+const fieldClasses = "peer rounded-btn bg-card pl-10";
+const iconClasses = "pointer-events-none absolute left-3 text-muted-foreground";
+
+// A floating label: it sits where a placeholder would, and lifts onto the top
+// border once the field is focused or filled. Fields pass placeholder=" " so
+// CSS can tell whether they are empty.
+const liftedClasses =
+  "pointer-events-none absolute left-3 top-0 -translate-y-1/2 bg-card px-1 text-xs text-muted-foreground transition-all duration-200 motion-reduce:transition-none";
+const floatingClasses = `${liftedClasses} peer-placeholder-shown:left-9 peer-placeholder-shown:text-sm peer-focus:left-3 peer-focus:top-0 peer-focus:text-xs peer-focus:text-primary`;
 
 export function ContactForm({
   defaultName,
@@ -80,55 +92,44 @@ function ContactFormInner({
       )}
 
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-        <label className="flex flex-col gap-1.5 text-sm font-medium">
-          Name
-          <span className="relative">
-            <User size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-            <input name="name" defaultValue={defaultName} required className={inputClasses} />
-          </span>
-        </label>
-        <label className="flex flex-col gap-1.5 text-sm font-medium">
-          Email
-          <span className="relative">
-            <Mail size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-            <input
-              name="email"
-              type="email"
-              defaultValue={defaultEmail}
-              required
-              className={inputClasses}
-            />
-          </span>
-        </label>
+        <div className="relative">
+          <Input id="contact-name" name="name" defaultValue={defaultName} required placeholder=" " className={`h-13 ${fieldClasses}`} />
+          <User size={16} className={`${iconClasses} top-1/2 -translate-y-1/2`} />
+          <Label htmlFor="contact-name" className={`${floatingClasses} peer-placeholder-shown:top-1/2`}>
+            Name
+          </Label>
+        </div>
+        <div className="relative">
+          <Input id="contact-email" name="email" type="email" defaultValue={defaultEmail} required placeholder=" " className={`h-13 ${fieldClasses}`} />
+          <Mail size={16} className={`${iconClasses} top-1/2 -translate-y-1/2`} />
+          <Label htmlFor="contact-email" className={`${floatingClasses} peer-placeholder-shown:top-1/2`}>
+            Email
+          </Label>
+        </div>
       </div>
 
-      <label className="flex flex-col gap-1.5 text-sm font-medium">
-        Topic
-        <span className="relative">
-          <Tag size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-          <select name="topic" defaultValue="general" className={inputClasses}>
-            {TOPICS.map((t) => (
-              <option key={t.value} value={t.value}>
-                {t.label}
-              </option>
-            ))}
-          </select>
-        </span>
-      </label>
+      <div className="relative">
+        <NativeSelect id="contact-topic" name="topic" defaultValue="general" className={`h-13 ${fieldClasses}`}>
+          {TOPICS.map((t) => (
+            <NativeSelectOption key={t.value} value={t.value}>
+              {t.label}
+            </NativeSelectOption>
+          ))}
+        </NativeSelect>
+        <Tag size={16} className={`${iconClasses} top-1/2 -translate-y-1/2`} />
+        {/* A select always has a value, so its label stays lifted. */}
+        <Label htmlFor="contact-topic" className={liftedClasses}>
+          Topic
+        </Label>
+      </div>
 
-      <label className="flex flex-col gap-1.5 text-sm font-medium">
-        Message
-        <span className="relative">
-          <MessageSquare size={16} className="pointer-events-none absolute left-3 top-3.5 text-muted-foreground" />
-          <textarea
-            name="message"
-            rows={6}
-            required
-            placeholder="How can we help?"
-            className={inputClasses}
-          />
-        </span>
-      </label>
+      <div className="relative">
+        <Textarea id="contact-message" name="message" required placeholder=" " className={`min-h-40 pt-4 ${fieldClasses}`} />
+        <MessageSquare size={16} className={`${iconClasses} top-4.5`} />
+        <Label htmlFor="contact-message" className={`${floatingClasses} peer-placeholder-shown:top-6.5`}>
+          How can we help?
+        </Label>
+      </div>
 
       <button type="submit" disabled={pending} className={buttonClass("primary", "lg")}>
         <Send size={16} />

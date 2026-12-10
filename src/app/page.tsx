@@ -1,15 +1,10 @@
 import Link from "next/link";
-import Image from "next/image";
 import {
   ShieldCheck,
   CheckCircle2,
   BarChart3,
-  BookOpenCheck,
   Lock,
-  Brain,
-  Star,
   Zap,
-  GraduationCap,
   ArrowRight,
   Calendar,
   Target,
@@ -19,12 +14,7 @@ import {
   Trophy,
   Settings,
   AlertTriangle,
-  Tag,
-  Gift,
-  Gem,
   Crown,
-  FileText,
-  ListChecks,
 } from "lucide-react";
 import { TOTAL_TESTS, QUESTIONS_PER_TEST, FREE_TEST_ID } from "@/lib/tests";
 import { auth } from "@/auth";
@@ -49,58 +39,11 @@ import {
   LAUNCH_PRICE_LIFETIME_GBP,
 } from "@/lib/pricing";
 
-const features = [
-  {
-    icon: BookOpenCheck,
-    title: `${TOTAL_TESTS} full mock tests`,
-    description: `${TOTAL_TESTS} exam-style mock tests covering every topic in the official handbook.`,
-  },
-  {
-    icon: CheckCircle2,
-    title: "Instant feedback",
-    description: "Know immediately why an answer is right or wrong.",
-  },
-  {
-    icon: BarChart3,
-    title: "Clear explanations",
-    description:
-      "Simple explanations for every answer - including why the other options are incorrect.",
-  },
-  {
-    icon: ShieldCheck,
-    title: "Pass guarantee",
-    description: "Lifetime Access includes our 100% Pass Guarantee.",
-  },
-  {
-    icon: Brain,
-    title: "Memory Tips & Quick Memory Rules",
-    description: "Memory Tips and Quick Memory Rules that help difficult facts stick.",
-    href: "/memory-tips",
-  },
-];
-
-const stats = [
-  { value: `${TOTAL_TESTS}`, label: "Mock Tests", icon: BookOpenCheck },
-  { value: "400+", label: "Practice Questions", icon: FileText },
-  { value: "100%", label: "Pass Guarantee", icon: ShieldCheck },
-  { value: `${QUESTIONS_PER_TEST}`, label: "Questions Per Test", icon: ListChecks },
-];
-
 const guaranteeConditions = [
   "Have Lifetime Access (the Pass Guarantee isn't included with Premium).",
   `Complete all ${TOTAL_TESTS} mock tests.`,
   "Achieve a score of 75% or higher on each mock test.",
   "Take your official Life in the UK Test within 60 days of completing the mock tests.",
-];
-
-const demoSteps = [
-  { icon: CheckCircle2, title: "Understand", description: "Get a clear explanation for every answer." },
-  {
-    icon: Brain,
-    title: "Remember",
-    description: "Use Memory Tips and Quick Memory Rules to recall faster.",
-  },
-  { icon: Zap, title: "Succeed", description: "Build confidence and pass your test." },
 ];
 
 const eligibilityRules = [
@@ -127,7 +70,6 @@ function getPlans(launchOfferActive: boolean) {
   {
     id: "premium" as const,
     name: "Premium",
-    badge: "Most Popular",
     price: formatGbp(launchOfferActive ? LAUNCH_PRICE_PREMIUM_GBP : REGULAR_PRICE_PREMIUM_GBP),
     originalPrice: launchOfferActive ? formatGbp(REGULAR_PRICE_PREMIUM_GBP) : null,
     period: "for 30 days",
@@ -157,12 +99,6 @@ function getPlans(launchOfferActive: boolean) {
   },
   ];
 }
-
-const PLAN_VISUALS = {
-  free: { Icon: Gift },
-  premium: { Icon: Gem },
-  lifetime: { Icon: Crown },
-} as const;
 
 function formatPurchaseDate(iso: string) {
   return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric" }).format(
@@ -305,28 +241,27 @@ export default async function Home({
         </div>
       )}
       {/* Hero */}
-      <section>
-        <MarketingContainer className="pb-8 pt-10">
-        <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[1.2fr_1fr] lg:gap-10">
-          <div className="flex flex-col items-center text-center lg:items-start lg:text-left">
-            <span className="mb-4 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
-              100% Pass Guarantee
+      <section className="band">
+        <MarketingContainer className="flex max-w-6xl flex-wrap items-end gap-x-14 gap-y-10 py-20 sm:py-28">
+          <h1 className="min-w-0 flex-[1_1_32rem] font-normal">
+            <span className="mb-6 block font-sans text-sm font-medium text-muted-foreground">
+              Life in the UK Test practice
             </span>
-            <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">
-              Everything you need to pass the Life in the UK Test -{" "}
-              <span className="text-primary">without wasting hours reading the handbook.</span>
-            </h1>
-            <p className="mt-5 max-w-2xl text-lg text-muted-foreground">
-              Practice with realistic mock tests, detailed explanations, Memory Tips, and Quick
-              Memory Rules that help you remember the right answers - not just memorise them.
+            <span className="block text-5xl leading-none tracking-tight sm:text-7xl lg:text-[5.25rem]">
+              Know Britain.
+              <br />
+              Pass the test.
+            </span>
+          </h1>
+          <div className="flex min-w-0 flex-[1_1_20rem] flex-col items-start gap-6">
+            <span className="h-1 w-14 bg-brand" aria-hidden="true" />
+            <p className="text-lg text-muted-foreground">
+              {TOTAL_TESTS} mock tests covering the official handbook, with an explanation and a
+              way to remember every answer.
             </p>
-            <p className="mt-3 text-sm font-medium text-primary">
-              No lengthy study guides. No unnecessary reading. Just realistic mock tests until
-              you&apos;re ready to pass.
-            </p>
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-3 lg:justify-start">
+            <div className="flex flex-wrap items-center gap-3">
               {isSignedIn ? (
-                <Link href={freeTestHref} className={buttonClass("primary", "lg")}>
+                <Link href={freeTestHref} className={buttonClass("accent", "lg")}>
                   {heroCtaLabel}
                 </Link>
               ) : (
@@ -335,8 +270,10 @@ export default async function Home({
                 // right below it would be a duplicate, not reinforcement.
                 signin !== "required" && (
                   <form action={signInWithGoogle}>
-                    <button type="submit" className={buttonClass("primary", "lg")}>
-                      <GoogleIcon />
+                    <button type="submit" className={buttonClass("accent", "lg")}>
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white">
+                        <GoogleIcon />
+                      </span>
                       Continue with Google
                     </button>
                   </form>
@@ -347,154 +284,44 @@ export default async function Home({
                   See pricing
                 </Link>
               )}
-              {!isSignedIn && signin !== "required" && (
-                <p className="w-full text-center text-xs text-muted-foreground lg:text-left">
-                  Free &bull; No credit card required
-                </p>
-              )}
             </div>
+            {!hasFullAccess && (
+              <p className="text-sm text-muted-foreground">
+                Mock Test 1 is free. No card needed. Secure payments by Stripe.
+              </p>
+            )}
           </div>
-
-          <div className="mx-auto w-full max-w-xl lg:-ml-8 lg:mt-2 xl:-ml-12">
-            <Image
-              src="/hero-illustration-transparent.png"
-              alt="An 85% mock test score next to a UK flag and Life in the UK Test study books"
-              width={1416}
-              height={958}
-              priority
-              className="h-auto w-full"
-            />
-          </div>
-        </div>
-
-        <div className="mt-10 flex flex-nowrap items-center justify-center gap-x-6 gap-y-2 overflow-x-auto text-xs text-muted-foreground">
-          <span className="flex shrink-0 items-center gap-1.5">
-            <CheckCircle2 size={14} className="text-success" />
-            Based on the official handbook
-          </span>
-          <span className="flex shrink-0 items-center gap-1.5">
-            <CheckCircle2 size={14} className="text-success" />
-            Questions updated regularly
-          </span>
-          <span className="flex shrink-0 items-center gap-1.5">
-            <CheckCircle2 size={14} className="text-success" />
-            Secure payments by Stripe
-          </span>
-          <span className="flex shrink-0 items-center gap-1.5">
-            <CheckCircle2 size={14} className="text-success" />
-            Independent UK practice resource
-          </span>
-        </div>
-        </MarketingContainer>
-      </section>
-
-      {/* Stats + Features share one muted band, so the page alternates
-          plain/muted/plain/muted/plain instead of stacking three
-          undifferentiated sections on the bare background. */}
-      <section className="border-t border-card-border bg-muted">
-        <MarketingContainer className="py-10">
-          <div className="grid grid-cols-2 gap-x-8 gap-y-6 sm:grid-cols-4">
-            {stats.map((stat) => (
-              <div key={stat.label} className="flex items-center gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-                  <stat.icon size={18} />
-                </span>
-                <div>
-                  <p className="text-xl font-semibold leading-tight">{stat.value}</p>
-                  <p className="text-xs text-muted-foreground">{stat.label}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </MarketingContainer>
-      </section>
-
-      {/* Features */}
-      <section className="bg-muted">
-        <MarketingContainer className="pb-16">
-        <h2 className="sr-only">Key features</h2>
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-5">
-          {features.map((f) => {
-            const cardClassName = cardClass({
-              className: f.href ? "transition-colors hover:border-primary/50" : undefined,
-            });
-            const content = (
-              <>
-                <span className="mb-3 flex h-11 w-11 items-center justify-center rounded-btn bg-primary/10 text-primary">
-                  <f.icon size={22} />
-                </span>
-                <h3 className="font-semibold">{f.title}</h3>
-                <p className="mt-1.5 text-sm text-muted-foreground">{f.description}</p>
-              </>
-            );
-            return f.href ? (
-              <Link key={f.title} href={f.href} className={cardClassName}>
-                {content}
-              </Link>
-            ) : (
-              <div key={f.title} className={cardClassName}>
-                {content}
-              </div>
-            );
-          })}
-        </div>
         </MarketingContainer>
       </section>
 
       {/* Demo question - only for visitors who haven't bought Full Access yet */}
       {!hasFullAccess && (
-        <section className="border-t border-card-border">
-          <MarketingContainer className="py-16">
-            <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-2">
-              <div className="text-center lg:text-left">
-                <span className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
-                  <Star size={12} />
-                  Try one question for free
-                </span>
-                <h2 className="text-3xl font-semibold tracking-tight">
-                  See How We Help You Remember, Not Just Memorise
-                </h2>
-                <p className="mt-3 text-muted-foreground">
-                  Answer this real exam-style question to see our unique memory technique in action.
-                </p>
-                <div className="mt-6 flex flex-col gap-4">
-                  {demoSteps.map((step) => (
-                    <div key={step.title} className="flex items-center gap-3 text-left">
-                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-                        <step.icon size={18} />
-                      </span>
-                      <div>
-                        <p className="font-semibold">{step.title}</p>
-                        <p className="text-sm text-muted-foreground">{step.description}</p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <DemoQuestionCard />
+        <section>
+          <MarketingContainer className="grid max-w-6xl grid-cols-1 gap-12 py-24 lg:grid-cols-[1fr_1.6fr]">
+            <div>
+              <h2 className="text-4xl font-normal leading-tight">Facts that stay with you</h2>
+              <p className="mt-4 text-muted-foreground">
+                Answer a real exam-style question. Every one comes with an explanation, a Memory Tip
+                and a Quick Memory Rule.
+              </p>
+              <Link
+                href="/memory-tips"
+                className="mt-6 inline-flex items-center gap-2 font-medium text-brand-text hover:underline"
+              >
+                Browse free Memory Tips
+                <ArrowRight size={16} />
+              </Link>
             </div>
 
-            <div className={cardClass({ className: "mt-6 flex flex-col items-center justify-between gap-5 sm:flex-row" })}>
-              <div className="flex items-center gap-3">
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-                  <GraduationCap size={22} />
-                </span>
-                <div>
-                  <p className="font-semibold">This is just one sample question.</p>
-                  <p className="text-sm text-muted-foreground">
-                    Unlock all {TOTAL_TESTS} mock tests, hundreds of explanations and Memory Tips.
-                  </p>
-                </div>
-              </div>
-              <div className="flex shrink-0 flex-col items-center gap-1.5">
+            <div className="min-w-0">
+              <DemoQuestionCard />
+              <div className="mt-8 flex flex-col items-center gap-2">
                 <Link href={freeTestHref} className={buttonClass("primary", "lg")}>
-                  Start Your First Mock Test
+                  Start your first mock test
                   <ArrowRight size={16} />
                 </Link>
-                <p className="flex items-center gap-1 text-xs text-muted-foreground">
-                  <ShieldCheck size={12} />
-                  From {formatGbp(currentPremiumPrice)} · Pass Guarantee with Lifetime Access
+                <p className="text-sm text-muted-foreground">
+                  Paid plans from {formatGbp(currentPremiumPrice)}
                 </p>
               </div>
             </div>
@@ -504,7 +331,7 @@ export default async function Home({
 
       {/* Pricing / Membership */}
       <section id="pricing" className="border-t border-card-border bg-muted">
-        <MarketingContainer className="py-16">
+        <MarketingContainer className="max-w-6xl py-24">
         {hasFullAccess && membership ? (
           <div className="relative overflow-hidden rounded-panel border border-primary/20 bg-primary/5 p-8 sm:p-10">
             <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-[auto_1fr]">
@@ -660,82 +487,36 @@ export default async function Home({
           </div>
         ) : !hasFullAccess ? (
           <>
-            <div className="mb-10 text-center">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-4 py-1.5 text-sm font-semibold text-primary">
-                <Tag size={14} />
-                Find the plan that fits your journey
-              </span>
-              <h2 className="mt-4 text-3xl font-semibold tracking-tight sm:text-4xl">
-                Choose{" "}
-                <span className="relative inline-block">
-                  your plan
-                  <svg
-                    className="absolute -bottom-1.5 left-0 w-full text-primary/40"
-                    viewBox="0 0 200 12"
-                    preserveAspectRatio="none"
-                    aria-hidden="true"
-                  >
-                    <path
-                      d="M2 9C40 2 100 2 198 9"
-                      stroke="currentColor"
-                      strokeWidth="4"
-                      strokeLinecap="round"
-                      fill="none"
-                    />
-                  </svg>
-                </span>
-              </h2>
+            <div className="mb-12">
+              <h2 className="text-4xl font-normal">Three ways to prepare</h2>
               <p className="mt-3 text-muted-foreground">
                 Try it free, subscribe for a month, or pay once and keep access forever.
               </p>
             </div>
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-              {plans.map((plan) => {
-                const { Icon } = PLAN_VISUALS[plan.id];
-                return (
+            <div className="grid grid-cols-1 gap-10 md:grid-cols-3">
+              {plans.map((plan) => (
                 <div
-                  key={plan.name}
-                  className={cardClass({
-                    padding: "lg",
-                    raised: !!plan.badge,
-                    className: cn("relative", plan.badge && "border-primary"),
-                  })}
+                  key={plan.id}
+                  className={cn(
+                    "flex flex-col pt-6",
+                    plan.id === "lifetime" ? "border-t-[6px] border-brand" : "border-t-2 border-foreground"
+                  )}
                 >
-                  {plan.badge && (
-                    <span className="absolute -top-4 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-primary px-4 py-1.5 text-xs font-semibold uppercase tracking-wide text-primary-foreground">
-                      <Star size={12} className="fill-current" />
-                      {plan.badge}
-                    </span>
-                  )}
-                  <div className="flex items-center gap-3">
-                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-btn bg-primary/10 text-primary">
-                      <Icon size={22} />
-                    </span>
-                    <div>
-                      <h3 className="text-lg font-semibold">{plan.name}</h3>
-                      <p className="text-sm text-muted-foreground">{plan.description}</p>
-                    </div>
-                  </div>
-                  {plan.id === "lifetime" && (
-                    <span className="mt-4 inline-flex w-fit items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">
-                      <ShieldCheck size={12} />
-                      Includes Pass Guarantee
-                    </span>
-                  )}
+                  <h3 className="text-lg font-bold">{plan.name}</h3>
+                  <p className="text-sm text-muted-foreground">{plan.description}</p>
                   {plan.originalPrice && (
-                    <span className="mt-5 inline-flex w-fit items-center gap-1.5 rounded-full bg-success-bg px-2.5 py-1 text-xs font-semibold text-success">
-                      <Tag size={12} />
+                    <span className="mt-4 inline-flex w-fit rounded-full bg-success-bg px-2.5 py-1 text-xs font-semibold text-success">
                       Launch offer
                     </span>
                   )}
-                  <p className={`flex items-baseline gap-1.5 ${plan.originalPrice ? "mt-1.5" : "mt-5"}`}>
+                  <p className="mt-3 flex items-baseline gap-2">
                     {plan.originalPrice && (
                       <span className="text-lg text-muted-foreground line-through">{plan.originalPrice}</span>
                     )}
-                    <span className="text-4xl font-extrabold">{plan.price}</span>
+                    <span className="font-serif text-6xl">{plan.price}</span>
                     {plan.period && <span className="text-muted-foreground">{plan.period}</span>}
                   </p>
-                  <ul className="mt-6 flex flex-col gap-2.5">
+                  <ul className="mb-8 mt-6 flex flex-col gap-2.5">
                     {plan.features.map((f) => (
                       <li key={f} className="flex items-start gap-2 text-sm">
                         <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-success" />
@@ -743,26 +524,27 @@ export default async function Home({
                       </li>
                     ))}
                   </ul>
-                  {plan.id === "premium" ? (
-                    <form action={createPremiumCheckoutSession}>
-                      <button type="submit" className={buttonClass("primary", "md", "mt-8 w-full")}>
+                  <div className="mt-auto">
+                    {plan.id === "premium" ? (
+                      <form action={createPremiumCheckoutSession}>
+                        <button type="submit" className={buttonClass("primary", "lg", "w-full")}>
+                          {plan.cta}
+                        </button>
+                      </form>
+                    ) : plan.id === "lifetime" ? (
+                      <form action={createLifetimeCheckoutSession}>
+                        <button type="submit" className={buttonClass("accent", "lg", "w-full")}>
+                          {plan.cta}
+                        </button>
+                      </form>
+                    ) : (
+                      <Link href={freeTestHref} className={buttonClass("secondary", "lg", "w-full")}>
                         {plan.cta}
-                      </button>
-                    </form>
-                  ) : plan.id === "lifetime" ? (
-                    <form action={createLifetimeCheckoutSession}>
-                      <button type="submit" className={buttonClass("primary", "md", "mt-8 w-full")}>
-                        {plan.cta}
-                      </button>
-                    </form>
-                  ) : (
-                    <Link href={freeTestHref} className={buttonClass("secondary", "md", "mt-8 w-full")}>
-                      {plan.cta}
-                    </Link>
-                  )}
+                      </Link>
+                    )}
+                  </div>
                 </div>
-                );
-              })}
+              ))}
             </div>
           </>
         ) : null}
@@ -772,56 +554,52 @@ export default async function Home({
       {/* Guarantee - long-form text, so it keeps a narrower prose width
           even inside the wider marketing container. */}
       <section id="guarantee" className="border-t border-card-border">
-        <MarketingContainer className="pt-10 pb-20">
-        <div className="mx-auto max-w-3xl">
+        <MarketingContainer className="max-w-5xl py-24">
           <div className="text-center">
-            <ShieldCheck className="mx-auto mb-4 text-primary" size={36} />
-            <h2 className="text-3xl font-semibold tracking-tight">
-              Our <span className="text-primary">100%</span> Pass Guarantee
-            </h2>
-            <p className="mx-auto mt-4 max-w-xl text-muted-foreground">
+            <h2 className="text-4xl font-normal">Our Pass Guarantee</h2>
+            <p className="mx-auto mt-4 max-w-xl text-lg text-muted-foreground">
               We&apos;re confident our course will help you pass the Life in the UK Test. If you
               don&apos;t, you get a 100% refund of your Lifetime Access payment.
             </p>
           </div>
 
-          <div className={cardClass({ padding: "lg", className: "mt-10" })}>
-            <p className="font-semibold">To qualify for our Pass Guarantee, you must:</p>
-            <ul className="mt-4 flex flex-col gap-3">
-              {guaranteeConditions.map((item) => (
-                <li key={item} className="flex items-start gap-3 text-sm">
-                  <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-success" />
-                  {item}
-                </li>
-              ))}
-            </ul>
+          <div className="mt-14 grid grid-cols-1 gap-12 md:grid-cols-2">
+            <div className="border-t-2 border-foreground pt-6">
+              <h3 className="font-bold">To qualify, you must</h3>
+              <ul className="mt-4 flex flex-col gap-3">
+                {guaranteeConditions.map((item) => (
+                  <li key={item} className="flex items-start gap-3 text-sm">
+                    <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-success" />
+                    {item}
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-6 text-sm leading-relaxed text-muted-foreground">
+                If you meet these conditions and still don&apos;t pass, send us your official Life
+                in the UK Test result email or result letter, and we&apos;ll refund your Lifetime
+                Access payment in full.
+              </p>
+              <p className="mt-3 text-sm font-medium">
+                No hidden terms. No small-print surprises. Just a genuine safety net.
+              </p>
+            </div>
 
-            <p className="mt-6 text-sm leading-relaxed text-muted-foreground">
-              If you meet these conditions and still don&apos;t pass, simply send us your official
-              Life in the UK Test result email or result letter, and we&apos;ll refund your
-              Lifetime Access payment in full.
-            </p>
-            <p className="mt-3 text-sm font-medium">
-              No hidden terms. No small-print surprises. Just a genuine safety net.
-            </p>
+            <div className="border-t-2 border-foreground pt-6">
+              <h3 className="font-bold">Eligibility</h3>
+              <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
+                To verify your eligibility for the Pass Guarantee, the details on your learning
+                account must match your official test result:
+              </p>
+              <ul className="mt-4 flex flex-col gap-3">
+                {eligibilityRules.map((item) => (
+                  <li key={item} className="flex items-start gap-3 text-sm">
+                    <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-success" />
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            </div>
           </div>
-
-          <div className={cardClass({ padding: "lg", className: "mt-6" })}>
-            <h3 className="font-semibold">Eligibility</h3>
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              To verify your eligibility for the Pass Guarantee, the details on your learning
-              account must match your official test result:
-            </p>
-            <ul className="mt-4 flex flex-col gap-3">
-              {eligibilityRules.map((item) => (
-                <li key={item} className="flex items-start gap-3 text-sm">
-                  <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-success" />
-                  {item}
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
         </MarketingContainer>
       </section>
     </div>

@@ -6,45 +6,37 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { UserMenu } from "@/components/user-menu";
 import { GoogleIcon } from "@/components/google-icon";
 import { AppContainer } from "@/components/app-container";
+import { MobileNav } from "@/components/mobile-nav";
 
 export async function SiteHeader() {
   const session = await auth();
   const displayName = session?.user ? await getUserDisplayName(session.user.id) : null;
   const hasFullAccess = session?.user ? (await getUserAccess(session.user.id)).hasAccess : false;
 
+  const links = [
+    { href: "/mock-tests", label: "Mock Tests" },
+    { href: "/#pricing", label: hasFullAccess ? "Membership" : "Pricing" },
+    { href: "/#guarantee", label: "Pass Guarantee" },
+    { href: "/about", label: "About" },
+    { href: "/contact", label: "Contact" },
+  ];
+
   return (
-    <header className="sticky top-0 z-20 border-b border-card-border bg-background/80 backdrop-blur">
+    <header className="band sticky top-0 z-20 border-b border-card-border">
       <AppContainer className="flex h-16 items-center justify-between">
         <Link href="/" className="flex shrink-0 items-center whitespace-nowrap">
-          {/* eslint-disable-next-line @next/next/no-img-element -- SVG logo, no
-              benefit from Next's raster pipeline and this keeps it perfectly
-              sharp at any zoom/pixel density */}
-          <img src="/logo-header.svg" alt="Life in UK Mocks" className="h-10 w-auto dark:hidden" />
-          {/* eslint-disable-next-line @next/next/no-img-element -- see above */}
-          <img
-            src="/logo-header-dark.svg"
-            alt="Life in UK Mocks"
-            className="hidden h-10 w-auto dark:block"
-          />
+          {/* eslint-disable-next-line @next/next/no-img-element -- SVG logo, stays
+              sharp at any zoom */}
+          <img src="/logo-header-dark.svg" alt="Life in UK Mocks" className="h-8 w-auto sm:h-10" />
         </Link>
-        <nav className="hidden items-center gap-8 text-sm font-medium sm:flex">
-          <Link href="/mock-tests" className="text-muted-foreground hover:text-foreground">
-            Mock Tests
-          </Link>
-          <Link href="/#pricing" className="text-muted-foreground hover:text-foreground">
-            {hasFullAccess ? "Membership" : "Pricing"}
-          </Link>
-          <Link href="/#guarantee" className="text-muted-foreground hover:text-foreground">
-            Pass Guarantee
-          </Link>
-          <Link href="/about" className="text-muted-foreground hover:text-foreground">
-            About
-          </Link>
-          <Link href="/contact" className="text-muted-foreground hover:text-foreground">
-            Contact
-          </Link>
+        <nav className="hidden items-center gap-8 whitespace-nowrap text-sm font-medium lg:flex">
+          {links.map((link) => (
+            <Link key={link.href} href={link.href} className="relative py-1 text-muted-foreground transition-colors after:absolute after:inset-x-0 after:bottom-0 after:h-px after:origin-left after:scale-x-0 after:bg-current after:transition-transform after:duration-300 hover:text-foreground hover:after:scale-x-100">
+              {link.label}
+            </Link>
+          ))}
         </nav>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3">
           <ThemeToggle />
           {session?.user ? (
             <UserMenu
@@ -64,6 +56,7 @@ export async function SiteHeader() {
               </button>
             </form>
           )}
+          <MobileNav links={links} />
         </div>
       </AppContainer>
     </header>

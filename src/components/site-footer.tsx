@@ -6,19 +6,14 @@ const linkClasses = "text-muted-foreground hover:text-foreground";
 
 export function SiteFooter() {
   return (
-    <footer className="border-t border-card-border bg-muted">
+    <footer className="band border-t border-card-border">
       <AppContainer className="py-12">
         <div className="grid grid-cols-2 gap-8 lg:grid-cols-6">
           <div className="col-span-2 lg:col-span-2">
             <Link href="/" className="flex shrink-0 items-center whitespace-nowrap">
-              {/* eslint-disable-next-line @next/next/no-img-element -- SVG logo */}
-              <img src="/logo-header.svg" alt="Life in UK Mocks" className="h-8 w-auto dark:hidden" />
-              {/* eslint-disable-next-line @next/next/no-img-element -- see above */}
-              <img
-                src="/logo-header-dark.svg"
-                alt="Life in UK Mocks"
-                className="hidden h-8 w-auto dark:block"
-              />
+              {/* eslint-disable-next-line @next/next/no-img-element -- SVG logo, stays
+                  sharp at any zoom */}
+              <img src="/logo-header-dark.svg" alt="Life in UK Mocks" className="h-8 w-auto" />
             </Link>
             <p className="mt-3 max-w-xs text-sm text-muted-foreground">
               The smart way to prepare for the Life in the UK Test. Practice smart, remember
@@ -101,7 +96,7 @@ export function SiteFooter() {
             <p className="text-sm font-semibold">Support</p>
             <ul className="mt-3 flex flex-col gap-2.5 text-sm">
               <li>
-                <a href="mailto:support@lifeinukmocks.co.uk" className={linkClasses}>
+                <a href="mailto:support@lifeinukmocks.co.uk" className={`${linkClasses} [overflow-wrap:anywhere]`}>
                   support@lifeinukmocks.co.uk
                 </a>
               </li>

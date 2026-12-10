@@ -1,3 +1,9 @@
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -330,29 +336,23 @@ export default function FAQPage() {
         {categories.map((category) => (
           <section key={category.name}>
             <h2 className="mb-3 text-lg font-semibold tracking-tight">{category.name}</h2>
-            <div className="flex flex-col gap-2">
+            <Accordion type="multiple" className="flex flex-col gap-2">
               {category.items.map((item) => (
-                <details
+                <AccordionItem
                   key={item.question}
-                  className="group rounded-card border border-card-border bg-card p-4 open:pb-4"
+                  value={item.question}
+                  className="rounded-card border bg-card px-4 last:border-b"
                 >
-                  <summary className="cursor-pointer list-none font-medium marker:content-none">
-                    <span className="flex items-center justify-between gap-3">
-                      {item.question}
-                      <span
-                        aria-hidden="true"
-                        className="shrink-0 text-muted-foreground transition-transform group-open:rotate-45"
-                      >
-                        +
-                      </span>
-                    </span>
-                  </summary>
-                  <div className="mt-2 text-sm leading-relaxed text-foreground/80">
+                  <AccordionTrigger className="cursor-pointer text-base hover:no-underline">
+                    {item.question}
+                  </AccordionTrigger>
+                  {/* forceMount keeps every answer in the HTML for search engines */}
+                  <AccordionContent forceMount className="leading-relaxed text-foreground/80">
                     {item.answer}
-                  </div>
-                </details>
+                  </AccordionContent>
+                </AccordionItem>
               ))}
-            </div>
+            </Accordion>
           </section>
         ))}
       </div>

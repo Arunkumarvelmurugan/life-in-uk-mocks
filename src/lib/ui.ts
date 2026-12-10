@@ -4,10 +4,11 @@ import { cn } from "@/lib/utils";
 // place instead of each page hand-rolling its own radius/padding/shadow.
 
 const BUTTON_BASE =
-  "inline-flex cursor-pointer items-center justify-center gap-2 rounded-btn font-medium transition-opacity hover:opacity-90 active:opacity-80 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
+  "inline-flex cursor-pointer items-center justify-center gap-2 rounded-btn font-medium transition-[opacity,transform] hover:opacity-90 active:opacity-80 motion-safe:active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
 
 const BUTTON_VARIANT = {
   primary: "bg-primary text-primary-foreground",
+  accent: "bg-brand text-white",
   secondary: "border border-card-border bg-card text-foreground",
   ghost: "text-foreground/80 hover:bg-muted",
 } as const;

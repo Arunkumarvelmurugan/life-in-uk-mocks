@@ -109,12 +109,12 @@ export default async function AccountPage({
   const lifetimePurchase = payments.find((p) => p.plan === "lifetime");
 
   const planVisual = access.plan === "lifetime"
-    ? { banner: "bg-primary", iconColor: "text-primary", Icon: Trophy }
+    ? { banner: "bg-primary text-primary-foreground", iconColor: "text-[#0b1f3a]", Icon: Trophy }
     : isActivePremium
-      ? { banner: "bg-primary", iconColor: "text-primary", Icon: Crown }
+      ? { banner: "bg-primary text-primary-foreground", iconColor: "text-[#0b1f3a]", Icon: Crown }
       : isLapsedPremium
-        ? { banner: "bg-warning", iconColor: "text-warning", Icon: AlertTriangle }
-        : { banner: "bg-slate-600 dark:bg-slate-700", iconColor: "text-slate-600", Icon: ShieldCheck };
+        ? { banner: "bg-warning text-white", iconColor: "text-warning", Icon: AlertTriangle }
+        : { banner: "bg-slate-600 text-white dark:bg-slate-700", iconColor: "text-slate-600", Icon: ShieldCheck };
 
   const planLabel = isLapsedPremium ? "Premium (expired)" : PLAN_LABELS[access.plan];
   const planDescription =
@@ -179,15 +179,15 @@ export default async function AccountPage({
               <planVisual.Icon size={22} className={planVisual.iconColor} />
             </span>
             <div>
-              <p className="text-lg font-semibold text-white">{planLabel}</p>
-              <p className="text-sm text-white/80">{planDescription}</p>
+              <p className="text-lg font-semibold">{planLabel}</p>
+              <p className="text-sm opacity-80">{planDescription}</p>
             </div>
           </div>
           {isActivePremium && (
             <form action={createBillingPortalSession}>
               <button
                 type="submit"
-                className="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-btn bg-white/15 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-white/25"
+                className="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-btn border border-current px-4 py-2 text-sm font-medium transition-opacity hover:opacity-80"
               >
                 <Settings size={14} />
                 Manage subscription
@@ -197,7 +197,7 @@ export default async function AccountPage({
           {(access.plan === "free" || isLapsedPremium) && (
             <Link
               href="/#pricing"
-              className="shrink-0 rounded-btn bg-white/15 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-white/25"
+              className="shrink-0 rounded-btn border border-current px-4 py-2 text-sm font-medium transition-opacity hover:opacity-80"
             >
               See plans
             </Link>

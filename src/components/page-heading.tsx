@@ -23,7 +23,7 @@ export function PageHeading({
           {eyebrow}
         </span>
       )}
-      <h1 className={cn("text-3xl font-semibold tracking-tight sm:text-4xl", eyebrow && "mt-4")}>
+      <h1 className={cn("text-4xl font-normal tracking-tight sm:text-5xl", eyebrow && "mt-4")}>
         {title}
       </h1>
       {children && <div className="mt-3 text-muted-foreground">{children}</div>}

@@ -39,7 +39,7 @@ export default function GlobalError({
             onClick={() => reset()}
             style={{
               cursor: "pointer",
-              background: "#4f46e5",
+              background: "#0b1f3a",
               color: "#ffffff",
               border: "none",
               borderRadius: 8,

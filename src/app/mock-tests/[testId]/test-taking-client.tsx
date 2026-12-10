@@ -2,29 +2,43 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
+import { AnimatePresence, MotionConfig, animate, motion, useReducedMotion } from "motion/react";
 import {
   Check,
   X,
   RotateCcw,
-  Lightbulb,
-  Brain,
-  Sparkles,
   ArrowRight,
   ArrowLeft,
-  ChevronDown,
-  ChevronRight,
   LogOut,
   AlertCircle,
-  type LucideIcon,
 } from "lucide-react";
 import type { MockTest } from "@/lib/tests";
 import { submitAnswer, resetTestProgress, type TestProgressRow } from "@/lib/progress-actions";
 import { cn, sameIndexSet } from "@/lib/utils";
 import { renderInlineMarkdown } from "@/lib/inline-markdown";
 import { AppContainer } from "@/components/app-container";
-import { buttonClass, cardClass } from "@/lib/ui";
+import { buttonClass } from "@/lib/ui";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 const OPTION_LABELS = ["A", "B", "C", "D"];
+
+// Questions slide in from the side you're moving towards.
+const slide = {
+  enter: (direction: number) => ({ opacity: 0, x: 24 * direction }),
+  center: { opacity: 1, x: 0 },
+  // No clicks on the question that is on its way out.
+  exit: (direction: number) => ({ opacity: 0, x: -24 * direction, pointerEvents: "none" as const }),
+};
 
 export function TestTakingClient({
   test,
@@ -63,6 +77,7 @@ export function TestTakingClient({
     return Object.keys(initialAnswers).length === test.questions.length;
   });
   const [error, setError] = useState<string | null>(null);
+  const [direction, setDirection] = useState(1);
   const questionCardRef = useRef<HTMLDivElement>(null);
   const isFirstRender = useRef(true);
 
@@ -138,14 +153,31 @@ export function TestTakingClient({
 
   function goNext() {
     if (currentIndex < test.questions.length - 1) {
+      setDirection(1);
       setCurrentIndex(currentIndex + 1);
     }
   }
 
   function goPrevious() {
     if (currentIndex > 0) {
+      setDirection(-1);
       setCurrentIndex(currentIndex - 1);
     }
+  }
+
+  const wrongIndexes = test.questions
+    .map((_, i) => i)
+    .filter((i) => answers[i] && !sameIndexSet(answers[i], test.questions[i].correctIndexes));
+
+  // Opens one question, leaving the results screen if it is showing.
+  function openQuestion(index: number) {
+    setDirection(index >= currentIndex ? 1 : -1);
+    setWantsResults(false);
+    setCurrentIndex(index);
+    // From the results screen the question card isn't mounted yet.
+    requestAnimationFrame(() =>
+      questionCardRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })
+    );
   }
 
   function resetTest() {
@@ -169,164 +201,205 @@ export function TestTakingClient({
     0
   );
 
+  const quietButton =
+    "flex min-h-11 cursor-pointer items-center gap-1.5 rounded-btn px-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground disabled:cursor-default disabled:opacity-50";
+
   return (
-    <AppContainer className="py-10">
-      {/* Single-question reading/answering view - stays capped even inside
-          the full-width app container, since stretching it edge to edge on
-          wide screens would make the question text and answer grid awkward
-          to scan. */}
-      <div className="mx-auto max-w-6xl">
-      <div className="mb-6 flex items-center justify-between">
-        <span className="rounded-lg bg-muted px-3 py-1.5 text-sm font-semibold">Test {test.id}</span>
-        <div className="flex shrink-0 items-center gap-2">
-          <Link
-            href="/mock-tests"
-            className="flex items-center gap-1.5 rounded-lg border border-card-border bg-card px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
-          >
-            <LogOut size={14} />
-            Exit Test
-          </Link>
-          <button
-            onClick={resetTest}
-            disabled={isPending}
-            className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-card-border bg-card px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground disabled:opacity-50"
-          >
-            <RotateCcw size={14} />
-            Reset progress
-          </button>
+    <MotionConfig reducedMotion="user">
+    <AppContainer className="py-8 sm:py-12">
+      {/* One reading column - questions are easier to scan when they don't
+          stretch across a wide screen. */}
+      <div className="mx-auto max-w-3xl">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-2xl font-normal">Mock Test {test.id}</h1>
+          <div className="flex items-center gap-2">
+            {allAnswered && !showResults && (
+              <button type="button" onClick={() => setWantsResults(true)} className={quietButton}>
+                Back to results
+              </button>
+            )}
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <button type="button" disabled={isPending || answeredCount === 0} className={quietButton}>
+                  <RotateCcw size={14} />
+                  Reset
+                </button>
+              </AlertDialogTrigger>
+              <AlertDialogContent className="rounded-panel">
+                <AlertDialogHeader>
+                  <AlertDialogTitle className="font-serif text-2xl font-normal">
+                    Reset this test?
+                  </AlertDialogTitle>
+                  <AlertDialogDescription>
+                    Your {answeredCount} saved answers for Mock Test {test.id}{" "}
+                    will be cleared. This
+                    can&apos;t be undone.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Keep my answers</AlertDialogCancel>
+                  <AlertDialogAction onClick={resetTest}>Reset test</AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+            <Link href="/mock-tests" className={quietButton}>
+              <LogOut size={14} />
+              Exit
+            </Link>
+          </div>
         </div>
-      </div>
 
-      {error && (
-        <div className="mt-4 flex items-center gap-2 rounded-lg border border-danger-border bg-danger-bg px-4 py-2.5 text-sm text-danger">
-          <AlertCircle size={16} className="shrink-0" />
-          {error}
-        </div>
-      )}
-
-      <ProgressBarPanel
-        total={test.questions.length}
-        currentIndex={currentIndex}
-        answers={answers}
-        correctIndexes={test.questions.map((q) => q.correctIndexes)}
-        onJump={setCurrentIndex}
-      />
-
-      <div ref={questionCardRef} className={cardClass({ padding: "lg", className: "mt-6 scroll-mt-24 rounded-panel sm:p-10" })}>
         {showResults ? (
-          <ResultsPanel score={score} total={test.questions.length} onRetake={resetTest} />
+          <>
+            <ResultsPanel
+              score={score}
+              total={test.questions.length}
+              wrongCount={wrongIndexes.length}
+              onRetake={resetTest}
+              onReview={() => openQuestion(wrongIndexes[0] ?? 0)}
+            />
+            {wrongIndexes.length > 0 && (
+              <MissedQuestions test={test} indexes={wrongIndexes} onOpen={openQuestion} />
+            )}
+            {test.whatYouLearned && test.whatYouLearned.length > 0 && (
+              <WhatYouLearnedPanel facts={test.whatYouLearned} />
+            )}
+          </>
         ) : (
           <>
-            <p className="mb-3 text-sm font-semibold tracking-wide text-primary">
-              Question {currentIndex + 1} of {test.questions.length}
-              {isMultiSelect && !isAnswered && ` - choose ${requiredPicks} answers`}
-            </p>
-            <p className="mb-8 text-2xl font-semibold leading-snug tracking-tight sm:text-[1.65rem]">
-              {question.question}
-            </p>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {question.options.map((option, idx) => {
-                const isCorrectOption = question.correctIndexes.includes(idx);
-                const isSelected = isAnswered
-                  ? answeredIndexes!.includes(idx)
-                  : pendingPicks.includes(idx);
-
-                let rowClasses = "border-card-border bg-card hover:border-primary cursor-pointer";
-                let badgeClasses = "bg-muted text-muted-foreground";
-                let icon: React.ReactNode = null;
-
-                if (isAnswered) {
-                  if (isCorrectOption) {
-                    rowClasses = "border-success-border bg-success-bg";
-                    badgeClasses = "bg-success text-white";
-                    icon = <Check size={16} className="shrink-0 text-success" />;
-                  } else if (isSelected) {
-                    rowClasses = "border-danger-border bg-danger-bg";
-                    badgeClasses = "bg-danger text-white";
-                    icon = <X size={16} className="shrink-0 text-danger" />;
-                  } else {
-                    rowClasses = "border-card-border/60 bg-card opacity-50";
-                  }
-                } else if (isSelected) {
-                  rowClasses = "border-primary bg-primary/5";
-                  badgeClasses = "bg-primary text-primary-foreground";
-                }
-
-                return (
-                  <button
-                    key={idx}
-                    onClick={() => toggleOption(idx)}
-                    disabled={isAnswered || isPending}
-                    className={cn(
-                      "flex w-full items-center gap-4 rounded-card border px-5 py-4 text-left text-base transition-colors disabled:cursor-default",
-                      rowClasses
-                    )}
-                  >
-                    <span
-                      className={cn(
-                        "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-sm font-semibold transition-colors",
-                        badgeClasses
-                      )}
-                    >
-                      {OPTION_LABELS[idx]}
-                    </span>
-                    <span className="flex-1">{option}</span>
-                    {icon}
-                  </button>
-                );
-              })}
+            <div className="mt-4 flex items-center gap-4">
+              <div
+                className="h-1 flex-1 overflow-hidden bg-card-border"
+                role="progressbar"
+                aria-label="Questions answered"
+                aria-valuemin={0}
+                aria-valuemax={test.questions.length}
+                aria-valuenow={answeredCount}
+              >
+                <div
+                  className="h-full bg-primary transition-[width] duration-500 ease-out"
+                  style={{ width: `${(answeredCount / test.questions.length) * 100}%` }}
+                />
+              </div>
+              <span className="text-sm tabular-nums text-muted-foreground">
+                {answeredCount} / {test.questions.length} answered
+              </span>
             </div>
 
-            {isMultiSelect && !isAnswered && (
-              <div className="mt-6 flex justify-end">
-                <button
-                  onClick={submitPendingPicks}
-                  disabled={pendingPicks.length !== requiredPicks || isPending}
-                  className={buttonClass("primary", "lg")}
-                >
-                  Submit answer
-                </button>
+            <div ref={questionCardRef} className="mt-10 scroll-mt-24 overflow-x-clip">
+            <AnimatePresence mode="wait" initial={false} custom={direction}>
+            <motion.div
+              key={currentIndex}
+              custom={direction}
+              variants={slide}
+              initial="enter"
+              animate="center"
+              exit="exit"
+              transition={{ duration: 0.18, ease: "easeOut" }}
+            >
+              <p className="text-sm font-medium text-muted-foreground">
+                Question {currentIndex + 1} of {test.questions.length}
+                {isMultiSelect && !isAnswered && ` - choose ${requiredPicks} answers`}
+              </p>
+              <h2 className="mt-3 text-3xl font-normal leading-snug sm:text-4xl">
+                {question.question}
+              </h2>
+
+              <div className="mt-8 flex flex-col gap-3">
+                {question.options.map((option, idx) => {
+                  const isCorrectOption = question.correctIndexes.includes(idx);
+                  const isSelected = isAnswered
+                    ? answeredIndexes!.includes(idx)
+                    : pendingPicks.includes(idx);
+
+                  let rowClasses =
+                    "border-card-border bg-card hover:border-primary enabled:active:bg-muted cursor-pointer";
+                  let badgeClasses = "bg-muted text-muted-foreground";
+                  let note: React.ReactNode = null;
+
+                  if (isAnswered) {
+                    if (isCorrectOption) {
+                      rowClasses = "border-success bg-success-bg";
+                      badgeClasses = "bg-success text-white";
+                      note = (
+                        <span className="flex shrink-0 items-center gap-1.5 text-sm font-semibold text-success">
+                          <Check size={16} />
+                          Correct
+                        </span>
+                      );
+                    } else if (isSelected) {
+                      rowClasses = "border-danger bg-danger-bg";
+                      badgeClasses = "bg-danger text-white";
+                      note = (
+                        <span className="flex shrink-0 items-center gap-1.5 text-sm font-semibold text-danger">
+                          <X size={16} />
+                          Your answer
+                        </span>
+                      );
+                    } else {
+                      rowClasses = "border-card-border bg-card text-muted-foreground";
+                    }
+                  } else if (isSelected) {
+                    rowClasses = "border-primary bg-muted";
+                    badgeClasses = "bg-primary text-primary-foreground";
+                  }
+
+                  return (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => toggleOption(idx)}
+                      disabled={isAnswered || isPending}
+                      aria-pressed={isSelected}
+                      className={cn(
+                        "flex min-h-16 w-full items-center gap-4 rounded-card border px-4 py-3 text-left text-base transition-colors disabled:cursor-default sm:px-5",
+                        rowClasses
+                      )}
+                    >
+                      <span
+                        className={cn(
+                          "flex h-8 w-8 shrink-0 items-center justify-center rounded-btn text-sm font-semibold transition-colors",
+                          badgeClasses
+                        )}
+                      >
+                        {OPTION_LABELS[idx]}
+                      </span>
+                      <span className="flex-1">{option}</span>
+                      {note}
+                    </button>
+                  );
+                })}
               </div>
-            )}
 
-            {isAnswered && question.memoryTip && (
-              <CollapsibleTip
-                key={`memory-${currentIndex}`}
-                icon={Brain}
-                title="Memory Tip"
-                accentClass="text-warning"
-                containerClass="mt-6 border-warning-border bg-warning-bg"
-              >
-                <p className="whitespace-pre-line">{question.memoryTip}</p>
-              </CollapsibleTip>
-            )}
+              <div aria-live="polite">
+                {isAnswered && (
+                  <div className="mt-8 border-t-2 border-foreground motion-safe:animate-rise">
+                    <Note title="Explanation">
+                      <p>{question.explanation}</p>
+                    </Note>
+                    {question.memoryTip && (
+                      <Note title="Memory Tip">
+                        <p className="whitespace-pre-line">{question.memoryTip}</p>
+                      </Note>
+                    )}
+                    {question.quickMemoryRule && (
+                      <Note title="Quick Memory Rule">
+                        <QuickMemoryRuleContent text={question.quickMemoryRule} />
+                      </Note>
+                    )}
+                  </div>
+                )}
+              </div>
+            </motion.div>
+            </AnimatePresence>
+            </div>
 
-            {isAnswered && question.quickMemoryRule && (
-              <CollapsibleTip
-                key={`quick-${currentIndex}`}
-                icon={Sparkles}
-                title="Quick Memory Rule"
-                accentClass="text-primary"
-                containerClass="mt-4 border-primary/20 bg-primary/5"
-              >
-                <QuickMemoryRuleContent text={question.quickMemoryRule} />
-              </CollapsibleTip>
-            )}
+            {error && <ErrorMessage text={error} />}
 
-            {isAnswered && (
-              <CollapsibleTip
-                key={`explanation-${currentIndex}`}
-                icon={Lightbulb}
-                title="Explanation"
-                accentClass="text-primary"
-                containerClass="mt-4 border-primary/20 bg-primary/5"
-              >
-                <p>{question.explanation}</p>
-              </CollapsibleTip>
-            )}
-
-            <div className="mt-8 flex items-center justify-between">
+            {/* Sticks to the bottom so Next is reachable after long explanations. */}
+            <div className="sticky bottom-0 z-10 mt-6 flex items-center justify-between gap-3 border-t border-card-border bg-background py-4">
               <button
+                type="button"
                 onClick={goPrevious}
                 disabled={currentIndex === 0}
                 className={buttonClass("secondary", "lg")}
@@ -335,140 +408,211 @@ export function TestTakingClient({
                 Previous
               </button>
 
-              {isAnswered &&
-                (isLastQuestion && !allAnswered ? (
-                  <button
-                    onClick={() => {
-                      const firstUnanswered = test.questions.findIndex(
-                        (_, i) => answers[i] === undefined
-                      );
-                      if (firstUnanswered !== -1) setCurrentIndex(firstUnanswered);
-                    }}
-                    className={buttonClass("primary", "lg")}
-                  >
-                    Answer remaining questions
-                    <ArrowRight size={16} />
-                  </button>
-                ) : isLastQuestion && allAnswered ? (
-                  <button onClick={() => setWantsResults(true)} className={buttonClass("primary", "lg")}>
-                    See Results
-                    <ArrowRight size={16} />
-                  </button>
-                ) : !isLastQuestion ? (
-                  <button onClick={goNext} className={buttonClass("primary", "lg")}>
-                    Next
-                    <ArrowRight size={16} />
-                  </button>
-                ) : null)}
+              {!isAnswered && isMultiSelect ? (
+                <button
+                  type="button"
+                  onClick={submitPendingPicks}
+                  disabled={pendingPicks.length !== requiredPicks || isPending}
+                  className={buttonClass("primary", "lg")}
+                >
+                  Submit answer
+                </button>
+              ) : !isAnswered ? null : isLastQuestion && !allAnswered ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const firstUnanswered = test.questions.findIndex(
+                      (_, i) => answers[i] === undefined
+                    );
+                    if (firstUnanswered !== -1) setCurrentIndex(firstUnanswered);
+                  }}
+                  className={buttonClass("primary", "lg")}
+                >
+                  Answer remaining
+                  <ArrowRight size={16} />
+                </button>
+              ) : isLastQuestion ? (
+                <button
+                  type="button"
+                  onClick={() => setWantsResults(true)}
+                  className={buttonClass("primary", "lg")}
+                >
+                  See results
+                  <ArrowRight size={16} />
+                </button>
+              ) : (
+                <button type="button" onClick={goNext} className={buttonClass("primary", "lg")}>
+                  Next
+                  <ArrowRight size={16} />
+                </button>
+              )}
             </div>
           </>
         )}
-      </div>
 
-      {showResults && test.whatYouLearned && test.whatYouLearned.length > 0 && (
-        <WhatYouLearnedPanel facts={test.whatYouLearned} />
-      )}
+        {showResults && error && <ErrorMessage text={error} />}
+
+        <QuestionGrid
+          total={test.questions.length}
+          currentIndex={showResults ? -1 : currentIndex}
+          answers={answers}
+          correctIndexes={test.questions.map((q) => q.correctIndexes)}
+          onJump={openQuestion}
+        />
       </div>
     </AppContainer>
+    </MotionConfig>
+  );
+}
+
+/** Counts up to the score once. Screen readers just get the final number. */
+function CountUp({ value }: { value: number }) {
+  const reduceMotion = useReducedMotion();
+  const [shown, setShown] = useState(0);
+
+  useEffect(() => {
+    if (reduceMotion) return;
+    const controls = animate(0, value, {
+      duration: 0.9,
+      ease: "easeOut",
+      onUpdate: (v) => setShown(Math.round(v)),
+    });
+    return () => controls.stop();
+  }, [value, reduceMotion]);
+
+  return (
+    <>
+      <span aria-hidden="true">{reduceMotion ? value : shown}</span>
+      <span className="sr-only">{value}</span>
+    </>
+  );
+}
+
+function ErrorMessage({ text }: { text: string }) {
+  return (
+    <div
+      role="alert"
+      className="mt-4 flex items-center gap-2 rounded-btn border border-danger-border bg-danger-bg px-4 py-2.5 text-sm text-danger"
+    >
+      <AlertCircle size={16} className="shrink-0" />
+      {text}
+    </div>
+  );
+}
+
+function Note({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div className="border-b border-card-border py-5 last:border-b-0">
+      <h3 className="text-sm font-bold">{title}</h3>
+      <div className="mt-1.5 leading-relaxed text-foreground/80">{children}</div>
+    </div>
+  );
+}
+
+function MissedQuestions({
+  test,
+  indexes,
+  onOpen,
+}: {
+  test: MockTest;
+  indexes: number[];
+  onOpen: (i: number) => void;
+}) {
+  return (
+    <section className="mt-12">
+      <h2 className="border-b-2 border-foreground pb-3 text-2xl font-normal">
+        Questions to revisit
+      </h2>
+      <ul>
+        {indexes.map((i) => {
+          const q = test.questions[i];
+          return (
+            <li key={i} className="border-b border-card-border">
+              <button
+                type="button"
+                onClick={() => onOpen(i)}
+                className="group flex w-full cursor-pointer items-center justify-between gap-4 py-4 text-left"
+              >
+                <span>
+                  <span className="block font-medium group-hover:underline">{q.question}</span>
+                  <span className="mt-1 block text-sm text-success">
+                    {q.correctIndexes.map((c) => q.options[c]).join(", ")}
+                  </span>
+                </span>
+                <ArrowRight size={16} className="shrink-0 text-muted-foreground" />
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }
 
 function WhatYouLearnedPanel({ facts }: { facts: string[] }) {
   return (
-    <div className="mt-6 rounded-panel border border-primary/20 bg-primary/5 p-6 sm:p-8">
-      <div className="flex items-center gap-2 text-lg font-semibold text-primary">
-        <Brain size={20} className="shrink-0" />
-        What You Learned
-      </div>
-      <p className="mt-2 text-sm text-muted-foreground">
-        These are the key facts and topics reinforced in this mock test. Review them to
-        strengthen your knowledge before taking another mock test.
-      </p>
-      <ul className="mt-5 grid grid-cols-1 gap-x-8 gap-y-3 sm:grid-cols-2">
+    <section className="mt-12">
+      <h2 className="border-b-2 border-foreground pb-3 text-2xl font-normal">What you learned</h2>
+      <ul className="grid grid-cols-1 gap-x-8 sm:grid-cols-2">
         {facts.map((fact, i) => (
-          <li key={i} className="text-sm leading-relaxed text-foreground/90">
+          <li key={i} className="border-b border-card-border py-3 text-sm leading-relaxed">
             {renderInlineMarkdown(fact)}
           </li>
         ))}
       </ul>
-    </div>
+    </section>
   );
 }
 
 function ResultsPanel({
   score,
   total,
+  wrongCount,
   onRetake,
+  onReview,
 }: {
   score: number;
   total: number;
+  wrongCount: number;
   onRetake: () => void;
+  onReview: () => void;
 }) {
-  const pct = Math.round((score / total) * 100);
-  const passed = pct >= 75;
+  const passMark = Math.ceil(total * 0.75);
+  const passed = score >= passMark;
   return (
-    <div className="flex flex-col items-center py-10 text-center">
-      <p className="text-sm font-semibold uppercase tracking-widest text-muted-foreground">
-        Test complete
+    <div className="band mt-6 rounded-panel px-6 py-12 text-center motion-safe:animate-rise">
+      <p className="text-sm font-medium text-muted-foreground">Test complete</p>
+      <p className="mt-3 font-serif text-8xl leading-none tabular-nums">
+        <CountUp value={score} />
+        <span className="text-4xl text-muted-foreground"> / {total}</span>
       </p>
-      <p className="mt-4 text-7xl font-extrabold tracking-tight">{pct}%</p>
-      <p className="mt-2 text-lg text-muted-foreground">
-        {score} out of {total} correct
+      <h2 className="mt-5 text-3xl font-normal">{passed ? "You passed" : "Not quite yet"}</h2>
+      <p className="mt-2 text-muted-foreground">
+        {passed
+          ? `The pass mark is ${passMark} out of ${total}.`
+          : `You need ${passMark - score} more to reach the pass mark of ${passMark}.`}
       </p>
-      <p
-        className={cn(
-          "mt-5 rounded-full px-4 py-1.5 text-sm font-semibold",
-          passed ? "bg-success-bg text-success" : "bg-danger-bg text-danger"
-        )}
-      >
-        {passed ? "Pass - above the 75% threshold" : "Below pass mark - try again"}
-      </p>
-      <div className="mt-9 flex gap-3">
-        <button onClick={onRetake} className={buttonClass("secondary", "md")}>
+
+      {/* Score bar with a tick at the 75% pass mark */}
+      <div className="relative mx-auto mt-8 h-2 max-w-sm bg-muted" aria-hidden="true">
+        <div
+          className={cn("h-full origin-left motion-safe:animate-grow", passed ? "bg-success" : "bg-brand")}
+          style={{ width: `${(score / total) * 100}%` }}
+        />
+        <span className="absolute -top-1 left-3/4 h-4 w-0.5 bg-foreground" />
+      </div>
+
+      <div className="mt-9 flex flex-wrap justify-center gap-3">
+        <button type="button" onClick={onReview} className={buttonClass("secondary", "lg")}>
+          {wrongCount > 0 ? "Review mistakes" : "Review answers"}
+        </button>
+        <button type="button" onClick={onRetake} className={buttonClass("secondary", "lg")}>
           Retake test
         </button>
-        <Link href="/mock-tests" className={buttonClass("primary", "md")}>
-          Back to Mock Tests
+        <Link href="/mock-tests" className={buttonClass("primary", "lg")}>
+          Back to tests
         </Link>
       </div>
-    </div>
-  );
-}
-
-function CollapsibleTip({
-  icon: Icon,
-  title,
-  accentClass,
-  containerClass,
-  children,
-}: {
-  icon: LucideIcon;
-  title: string;
-  accentClass: string;
-  containerClass: string;
-  children: React.ReactNode;
-}) {
-  const [expanded, setExpanded] = useState(true);
-  return (
-    <div className={cn("rounded-card border p-5", containerClass)}>
-      <button
-        type="button"
-        onClick={() => setExpanded((v) => !v)}
-        className="flex w-full cursor-pointer items-center justify-between gap-3"
-      >
-        <span className={cn("flex items-center gap-2 font-semibold", accentClass)}>
-          <Icon size={18} className="shrink-0" />
-          {title}
-        </span>
-        {expanded ? (
-          <ChevronDown size={16} className={cn("shrink-0", accentClass)} />
-        ) : (
-          <ChevronRight size={16} className={cn("shrink-0", accentClass)} />
-        )}
-      </button>
-      {expanded && (
-        <div className="mt-2 text-sm leading-relaxed text-foreground/80">{children}</div>
-      )}
     </div>
   );
 }
@@ -510,7 +654,7 @@ function QuickMemoryRuleContent({ text }: { text: string }) {
   );
 }
 
-function ProgressBarPanel({
+function QuestionGrid({
   total,
   currentIndex,
   answers,
@@ -523,58 +667,46 @@ function ProgressBarPanel({
   correctIndexes: number[][];
   onJump: (i: number) => void;
 }) {
-  const answeredCount = Object.keys(answers).length;
-  const correctCount = Object.entries(answers).filter(([i, answer]) =>
-    sameIndexSet(answer, correctIndexes[Number(i)])
-  ).length;
-  const wrongCount = answeredCount - correctCount;
+  const answered = Object.entries(answers);
+  const correct = answered.filter(([i, a]) => sameIndexSet(a, correctIndexes[Number(i)])).length;
 
   return (
-    <div className={cardClass({ padding: "sm" })}>
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="flex flex-wrap gap-1.5">
-          {Array.from({ length: total }, (_, i) => {
+    <nav aria-label="All questions" className="mt-12 border-t border-card-border pt-6">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="text-lg font-normal">All questions</h2>
+        <p className="text-sm tabular-nums text-muted-foreground">
+          {correct} correct, {answered.length - correct} wrong
+        </p>
+      </div>
+      <div className="mt-4 grid grid-cols-6 gap-2 sm:grid-cols-12">
+        {Array.from({ length: total }, (_, i) => {
           const answer = answers[i];
           const isAnswered = answer !== undefined;
           const isCorrect = isAnswered && sameIndexSet(answer, correctIndexes[i]);
           const isCurrent = i === currentIndex;
+          const state = !isAnswered ? "not answered" : isCorrect ? "correct" : "wrong";
 
           return (
             <button
               key={i}
+              type="button"
               onClick={() => onJump(i)}
+              aria-label={`Question ${i + 1}, ${state}`}
+              aria-current={isCurrent ? "true" : undefined}
               className={cn(
-                "flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border text-xs font-medium transition-colors",
+                "flex h-11 cursor-pointer items-center justify-center rounded-btn border text-sm font-medium tabular-nums transition-colors",
+                !isAnswered && "border-card-border text-muted-foreground hover:border-primary",
                 isAnswered && isCorrect && "border-success-border bg-success-bg text-success",
-                isAnswered && !isCorrect && "border-danger-border bg-danger-bg text-danger",
-                !isAnswered && !isCurrent && "border-card-border/70 bg-transparent text-muted-foreground",
-                isCurrent && "border-primary text-primary ring-1 ring-primary"
+                // Wrong answers are also underlined, so colour isn't the only cue.
+                isAnswered && !isCorrect && "border-danger-border bg-danger-bg text-danger underline",
+                isCurrent && "ring-2 ring-primary"
               )}
             >
               {i + 1}
             </button>
           );
-          })}
-        </div>
-
-        <div className="ml-auto flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
-          <span className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-success" />
-            Correct <strong className="text-foreground">{correctCount}</strong>
-          </span>
-          <span className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-danger" />
-            Wrong <strong className="text-foreground">{wrongCount}</strong>
-          </span>
-          <span className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full border-2 border-primary" />
-            Current <strong className="text-foreground">1</strong>
-          </span>
-          <span className="font-medium text-foreground">
-            {answeredCount} / {total} answered
-          </span>
-        </div>
+        })}
       </div>
-    </div>
+    </nav>
   );
 }

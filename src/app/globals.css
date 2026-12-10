@@ -1,15 +1,18 @@
 @import "tailwindcss";
+@import "tw-animate-css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
+  --brand: #c8102e;
+  --brand-text: #b3122e;
   --background: #ffffff;
-  --foreground: #0f172a;
+  --foreground: #0b1f3a;
   --card: #ffffff;
-  --card-border: #e5e7eb;
-  --muted: #f8fafc;
-  --muted-foreground: #64748b;
-  --primary: #4f46e5;
+  --card-border: #d8dee8;
+  --muted: #f2f4f8;
+  --muted-foreground: #52627a;
+  --primary: #0b1f3a;
   --primary-foreground: #ffffff;
   --success: #15803d;
   --success-bg: #f0fdf4;
@@ -23,14 +26,15 @@
 }
 
 .dark {
-  --background: #0b0d14;
-  --foreground: #f1f5f9;
-  --card: #12141f;
-  --card-border: #262a3b;
-  --muted: #161927;
-  --muted-foreground: #94a3b8;
-  --primary: #6366f1;
-  --primary-foreground: #ffffff;
+  --brand-text: #ff8a9a;
+  --background: #070f1d;
+  --foreground: #eef2f8;
+  --card: #0d1a30;
+  --card-border: #22324e;
+  --muted: #0b1628;
+  --muted-foreground: #9fb0c9;
+  --primary: #a9c1ee;
+  --primary-foreground: #0b1f3a;
   --success: #22c55e;
   --success-bg: #0f2417;
   --success-border: #166534;
@@ -42,6 +46,27 @@
   --warning-border: #78350f;
 }
 
+/* Navy surface (header, hero, footer). Re-points the tokens for its
+   subtree, so buttons and links inside it adapt without their own styles. */
+.band {
+  --background: #0b1f3a;
+  --foreground: #ffffff;
+  --card: #10284a;
+  --card-border: #2a3d58;
+  --muted: #15305a;
+  --muted-foreground: #c5d0e0;
+  --primary: #ffffff;
+  --primary-foreground: #0b1f3a;
+  --brand-text: #ff8a9a;
+  background: var(--background);
+  color: var(--foreground);
+}
+
+.dark .band {
+  --background: #0f1f38;
+  --card: #162a4a;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -49,6 +74,20 @@
   --color-card-border: var(--card-border);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
+  /* Names shadcn/ui components expect, mapped onto this theme. Its "accent"
+     is the soft hover background, not the brand red. */
+  --color-accent: var(--muted);
+  --color-accent-foreground: var(--foreground);
+  --color-popover: var(--card);
+  --color-popover-foreground: var(--foreground);
+  --color-secondary: var(--muted);
+  --color-secondary-foreground: var(--foreground);
+  --color-destructive: var(--danger);
+  --color-border: var(--card-border);
+  --color-input: var(--card-border);
+  --color-ring: var(--primary);
+  --color-brand: var(--brand);
+  --color-brand-text: var(--brand-text);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-success: var(--success);
@@ -60,17 +99,33 @@
   --color-warning: var(--warning);
   --color-warning-bg: var(--warning-bg);
   --color-warning-border: var(--warning-border);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-figtree);
+  --font-serif: var(--font-source-serif);
 
   /* Radius scale - named by role, not size, so usage stays consistent.
      Additive (doesn't touch Tailwind's default rounded-sm/md/lg/xl). */
-  --radius-btn: 0.5rem;   /* 8px  - buttons, inputs, small controls */
-  --radius-card: 0.75rem; /* 12px - standard cards */
-  --radius-panel: 1rem;   /* 16px - large hero/CTA panels */
+  --radius-btn: 0.25rem;  /* 4px  - buttons, inputs, small controls */
+  --radius-card: 0.5rem;  /* 8px  - standard cards */
+  --radius-panel: 0.75rem; /* 12px - large hero/CTA panels */
 
   /* Shadow reserved for things that actually float above the page
      (menus, the highlighted pricing card) - everything else is border-only. */
+  /* Short, quiet entrances - always used with motion-safe: */
+  --animate-rise: rise 0.35s ease-out both;
+  --animate-grow: grow 0.8s ease-out both;
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+  @keyframes grow {
+    from {
+      transform: scaleX(0);
+    }
+  }
+
   --shadow-raised: 0 4px 12px -2px rgb(0 0 0 / 0.08), 0 2px 4px -2px rgb(0 0 0 / 0.04);
 }
 
@@ -79,4 +134,11 @@ body {
   color: var(--foreground);
   font-family: var(--font-sans), Arial, Helvetica, sans-serif;
   transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+@layer base {
+  h1,
+  h2 {
+    font-family: var(--font-source-serif), Georgia, serif;
+  }
 }
