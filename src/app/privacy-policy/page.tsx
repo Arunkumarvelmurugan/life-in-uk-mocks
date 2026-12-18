@@ -90,7 +90,7 @@ const sections: Section[] = [
     heading: "8. Data Retention",
     blocks: [
       p(`We retain your account and test activity data for as long as your account remains active, so that your progress is preserved between visits. Payment records are retained for as long as required for accounting, tax, and legal purposes.`),
-      p(`If you would like your account and associated personal data deleted, please contact us via the Contact Us page. We will action verified deletion requests within a reasonable time, except where we are required or permitted by law to retain certain records (for example, payment records for tax purposes).`),
+      p(`If you would like your account and associated personal data deleted, please follow the steps on our Delete Account page (/delete-account) or contact us via the Contact Us page. We will action verified deletion requests within a reasonable time, except where we are required or permitted by law to retain certain records (for example, payment records for tax purposes).`),
     ],
   },
   {

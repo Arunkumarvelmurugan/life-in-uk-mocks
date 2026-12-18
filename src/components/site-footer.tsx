@@ -87,6 +87,11 @@ export function SiteFooter() {
                 </Link>
               </li>
               <li>
+                <Link href="/delete-account" className={linkClasses}>
+                  Delete your account
+                </Link>
+              </li>
+              <li>
                 <CookiePreferencesButton />
               </li>
             </ul>
