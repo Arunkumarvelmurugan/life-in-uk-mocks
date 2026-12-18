@@ -3,6 +3,7 @@ export type Screen =
   | { name: "home" }
   | { name: "account" }
   | { name: "test"; id: number }
+  | { name: "upgrade" }
   | { name: "tips" }
   | { name: "tipCategory"; slug: string };
 

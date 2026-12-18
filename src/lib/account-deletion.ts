@@ -1,6 +1,15 @@
 import "server-only";
 import { stripe } from "@/lib/stripe";
+import { getBillingProvider } from "@/lib/billing-provider";
+import { deleteSubscriber } from "@/lib/revenuecat";
 import { supabaseAdmin } from "@/lib/supabase";
+
+/** The member pays through Google Play and hasn't cancelled: only they can cancel it, in Play. */
+export class ActivePlaySubscriptionError extends Error {
+  constructor() {
+    super("Cancel the Google Play subscription first");
+  }
+}
 
 /**
  * Deletes a user's account and personal data.
@@ -14,10 +23,21 @@ import { supabaseAdmin } from "@/lib/supabase";
 export async function deleteAccount(userId: string): Promise<void> {
   const { data: user, error } = await supabaseAdmin
     .from("users")
-    .select("email, stripe_subscription_id")
+    .select("email, stripe_subscription_id, plan, premium_current_period_end, premium_cancel_at_period_end")
     .eq("id", userId)
     .single();
   if (error) throw new Error(`Couldn't load user: ${error.message}`);
+
+  // Deleting must not leave someone still being charged by Google Play.
+  // (Asked separately: it works even before the billing_provider column exists.)
+  const billedByPlay = (await getBillingProvider(userId)) === "google_play";
+  const stillBilledByPlay =
+    billedByPlay &&
+    user.plan === "premium" &&
+    !user.premium_cancel_at_period_end &&
+    !!user.premium_current_period_end &&
+    new Date(user.premium_current_period_end).getTime() > Date.now();
+  if (stillBilledByPlay) throw new ActivePlaySubscriptionError();
 
   // Stop billing first. If this fails, stop: the user must not be left
   // deleted but still paying.
@@ -60,6 +80,7 @@ export async function deleteAccount(userId: string): Promise<void> {
         premium_current_period_end: null,
         premium_cancel_at_period_end: false,
         stripe_subscription_id: null,
+        ...(billedByPlay ? { billing_provider: null } : {}),
         updated_at: new Date().toISOString(),
       })
       .eq("id", userId);
@@ -68,4 +89,7 @@ export async function deleteAccount(userId: string): Promise<void> {
     const { error: deleteError } = await supabaseAdmin.from("users").delete().eq("id", userId);
     if (deleteError) throw new Error(deleteError.message);
   }
+
+  // Last, so a failure above leaves the member able to try again: remove them from RevenueCat too.
+  await deleteSubscriber(userId);
 }

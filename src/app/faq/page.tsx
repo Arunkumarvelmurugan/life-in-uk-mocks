@@ -94,12 +94,13 @@ const categories: FAQCategory[] = [
               <Link href="/#guarantee" className="font-medium text-primary hover:underline">
                 Pass Guarantee details
               </Link>{" "}
-              for how to claim it.
+              for how to claim it. The guarantee applies equally to Lifetime Access bought in the
+              Android app; we then refund it through Google Play.
             </p>
           </>
         ),
         plainAnswer:
-          "If you complete our full study plan and still don't pass, we'll refund your Lifetime Access payment in full. To qualify, you must: have Lifetime Access (the Pass Guarantee isn't included with Premium), complete all 17 mock tests, achieve a score of 75% or higher on each mock test, and take your official Life in the UK Test within 60 days of completing the mock tests.",
+          "If you complete our full study plan and still don't pass, we'll refund your Lifetime Access payment in full. To qualify, you must: have Lifetime Access (the Pass Guarantee isn't included with Premium), complete all 17 mock tests, achieve a score of 75% or higher on each mock test, and take your official Life in the UK Test within 60 days of completing the mock tests. The guarantee applies equally to Lifetime Access bought in the Android app; we then refund it through Google Play.",
       },
       faq(
         "Are the questions similar to the official test?",

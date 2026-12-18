@@ -159,18 +159,20 @@ const sections: Section[] = [
     heading: "10. Payments",
     blocks: [
       p(`Some features of the Service may require a paid subscription or one-off purchase. Payments are securely processed by third-party payment providers, including Stripe. By purchasing a subscription or plan, you authorise the payment provider to charge your selected payment method. Subscription prices, billing periods, and available plans will be clearly displayed before you complete a purchase.`),
+      p(`If you buy through our Android app, the purchase is made through Google Play, which processes the payment and sends us the confirmation. Google Play's own terms apply to those purchases, and a purchase made through Google Play is managed (including cancellation and any refund) through Google Play.`),
     ],
   },
   {
     heading: "11. Subscription Renewal and Cancellation",
     blocks: [
-      p(`Subscriptions renew automatically for successive billing periods unless cancelled before the renewal date. You may cancel at any time via your account settings or the payment provider's billing portal. Cancellation stops future renewals but does not refund payments already made, and does not entitle you to a partial refund for the current billing period - you will retain access until the end of the period already paid for.`),
+      p(`Subscriptions renew automatically for successive billing periods unless cancelled before the renewal date. You may cancel at any time via your account settings or the payment provider's billing portal. Cancellation stops future renewals but does not refund payments already made, and does not entitle you to a partial refund for the current billing period - you will retain access until the end of the period already paid for. Subscriptions bought through Google Play are cancelled in Google Play (Account > Payments & subscriptions > Subscriptions); deleting your account does not cancel a Google Play subscription, so cancel it first.`),
     ],
   },
   {
     heading: "12. Refund Policy",
     blocks: [
       p(`Unless required by applicable consumer law, all purchases are final and non-refundable once processing has begun. As access to paid digital content is provided immediately upon payment, you acknowledge that you may lose your statutory 14-day cancellation right in respect of that content once access has begun, in accordance with the Consumer Contracts (Information, Cancellation and Additional Charges) Regulations 2013. Refunds outside of this policy may be granted entirely at our discretion. Nothing in this clause affects any statutory right you may have to a refund, repair, or replacement under consumer protection law in your country of residence.`),
+      p(`The Pass Guarantee applies equally to Lifetime Access bought through Google Play. If you qualify, we refund the Google Play order through Google Play and the Lifetime access linked to that order then ends.`),
     ],
   },
   {
@@ -281,7 +283,7 @@ export default function TermsPage() {
       <div className="mx-auto max-w-3xl">
       <PageHeading title="Terms and Conditions">
         <p>Life in UK Mocks</p>
-        <p className="mt-1 text-sm">Last updated: 7 July 2026</p>
+        <p className="mt-1 text-sm">Last updated: 18 December 2026</p>
       </PageHeading>
 
       <div className="mt-10 flex flex-col gap-10">

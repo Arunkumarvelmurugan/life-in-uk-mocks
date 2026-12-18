@@ -22,7 +22,7 @@ const sections: Section[] = [
       ul([
         "Account data - when you sign in with Google, we receive and store your Google account ID, email address, name, and profile picture. You can also set a separate display name.",
         "Test activity - your answers, scores, and progress on each mock test, so you can pick up where you left off and review past attempts.",
-        "Payment data - if you purchase Premium or Lifetime Access, we store the plan, amount, currency, payment status, and Stripe reference identifiers (checkout session, payment intent, invoice, and subscription IDs). We never receive or store your full card details - these are handled entirely by Stripe, our PCI-compliant payment processor.",
+        "Payment data - if you purchase Premium or Lifetime Access, we store the plan, amount, currency, payment status, and Stripe reference identifiers (checkout session, payment intent, invoice, and subscription IDs), or for purchases in the Android app the Google Play order ID. We never receive or store your full card details - these are handled entirely by Stripe, our PCI-compliant payment processor.",
         "Contact form submissions - your name, email address, the topic and content of your message, and (for a limited time, for abuse prevention) your IP address, if you use our Contact Us page.",
         "Technical data - standard web request information such as your IP address, browser type, and device information, processed transiently for security and to operate the Service.",
       ]),
@@ -72,6 +72,7 @@ const sections: Section[] = [
       ul([
         "Google - to provide sign-in (Google OAuth). See Google's Privacy Policy.",
         "Stripe - to process payments and manage subscriptions. See Stripe's Privacy Policy.",
+        "Google Play and RevenueCat - if you buy in our Android app, Google Play processes the payment and RevenueCat, which keeps the record of what you have bought, tells us your purchase status. RevenueCat receives your account ID (not your name or email).",
         "Supabase - to host our database and authentication infrastructure.",
         "Resend - to deliver transactional emails (welcome emails, payment confirmations, and contact form notifications) and emails about our paid plans.",
         "Google Analytics - to understand how the Service is used, only if you have accepted analytics cookies. See Google's Privacy Policy.",
@@ -150,7 +151,7 @@ export default function PrivacyPolicyPage() {
       <div className="mx-auto max-w-3xl">
       <PageHeading title="Privacy Policy">
         <p>Life in UK Mocks</p>
-        <p className="mt-1 text-sm">Last updated: 10 December 2026</p>
+        <p className="mt-1 text-sm">Last updated: 18 December 2026</p>
       </PageHeading>
 
       <div className="mt-10 flex flex-col gap-10">

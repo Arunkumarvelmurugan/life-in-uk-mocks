@@ -19,6 +19,7 @@ import { auth } from "@/auth";
 import { signOutAction } from "@/lib/auth-actions";
 import { createBillingPortalSession } from "@/lib/billing-portal-actions";
 import { createLifetimeCheckoutSession } from "@/lib/checkout-actions";
+import { getBillingProvider } from "@/lib/billing-provider";
 import { getUserAccess, getUserDisplayName } from "@/lib/supabase-users";
 import { getPaymentHistory } from "@/lib/payments-actions";
 import { getAllProgress } from "@/lib/progress-actions";
@@ -84,11 +85,12 @@ export default async function AccountPage({
     redirect("/?signin=required");
   }
 
-  const [access, payments, allProgress, displayName] = await Promise.all([
+  const [access, payments, allProgress, displayName, billingProvider] = await Promise.all([
     getUserAccess(session.user.id),
     getPaymentHistory(),
     getAllProgress(),
     getUserDisplayName(session.user.id),
+    getBillingProvider(session.user.id),
   ]);
 
   const currentLifetimePrice = isLaunchOfferActive()
@@ -183,7 +185,10 @@ export default async function AccountPage({
               <p className="text-sm opacity-80">{planDescription}</p>
             </div>
           </div>
-          {isActivePremium && (
+          {isActivePremium && billingProvider === "google_play" && (
+            <p className="max-w-60 text-sm opacity-80">Billed through Google Play. Manage it in the Google Play app.</p>
+          )}
+          {isActivePremium && billingProvider !== "google_play" && (
             <form action={createBillingPortalSession}>
               <button
                 type="submit"

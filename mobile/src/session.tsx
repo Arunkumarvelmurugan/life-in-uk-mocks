@@ -7,6 +7,7 @@ import { GOOGLE_WEB_CLIENT_ID } from "./config";
 import { freeTest } from "./free-test";
 import { clearLocalProgress, getLocalProgress } from "./local-progress";
 import { clearMemberData } from "./offline";
+import { disconnectPurchases } from "./purchases";
 
 export interface AppUser {
   id: string;
@@ -19,12 +20,14 @@ interface SignInResponse {
   user: AppUser;
   plan: string;
   hasAccess: boolean;
+  /** Who bills this member: "google_play", or null (Stripe on the website, or never paid). */
+  billingProvider?: "google_play" | null;
 }
 
 type State =
   | { status: "loading" }
   | { status: "signedOut" }
-  | { status: "signedIn"; user: AppUser; plan: string; hasAccess: boolean };
+  | { status: "signedIn"; user: AppUser; plan: string; hasAccess: boolean; billingProvider: "google_play" | null };
 
 interface Session {
   state: State;
@@ -32,6 +35,8 @@ interface Session {
   signIn: () => Promise<string | null>;
   signOut: () => Promise<void>;
   deleteAccount: () => Promise<string | null>;
+  /** Re-reads the plan from the server (after a purchase). */
+  refresh: () => Promise<void>;
 }
 
 const SessionContext = createContext<Session | null>(null);
@@ -74,9 +79,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const refresh = useCallback(async () => {
     if (!(await getToken())) return setState({ status: "signedOut" });
     try {
-      const me = await api<{ user: AppUser; plan: string; hasAccess: boolean }>("/api/mobile/me");
+      const me = await api<{ user: AppUser; plan: string; hasAccess: boolean; billingProvider?: "google_play" | null }>("/api/mobile/me");
       await Preferences.set({ key: USER_KEY, value: JSON.stringify(me) });
-      setState({ status: "signedIn", ...me });
+      setState({ status: "signedIn", ...me, billingProvider: me.billingProvider ?? null });
     } catch (err) {
       if (err instanceof ApiError && err.isOffline) {
         // No connection: stay signed in with what we last knew.
@@ -84,8 +89,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         if (cached) {
           const saved = JSON.parse(cached);
           // Older versions saved only the user; the plan is then unknown until we are online.
-          const { user = saved, plan = "free", hasAccess = false } = saved;
-          return setState({ status: "signedIn", user, plan, hasAccess });
+          const { user = saved, plan = "free", hasAccess = false, billingProvider = null } = saved;
+          return setState({ status: "signedIn", user, plan, hasAccess, billingProvider });
         }
       }
       setState({ status: "signedOut" });
@@ -110,9 +115,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       });
       await setToken(response.token);
       const { user, plan, hasAccess } = response;
-      await Preferences.set({ key: USER_KEY, value: JSON.stringify({ user, plan, hasAccess }) });
+      const billingProvider = response.billingProvider ?? null;
+      await Preferences.set({ key: USER_KEY, value: JSON.stringify({ user, plan, hasAccess, billingProvider }) });
       await moveLocalProgress();
-      setState({ status: "signedIn", user: response.user, plan: response.plan, hasAccess: response.hasAccess });
+      setState({ status: "signedIn", user: response.user, plan: response.plan, hasAccess: response.hasAccess, billingProvider });
       return null;
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
@@ -127,6 +133,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     await clearToken();
     await Preferences.remove({ key: USER_KEY });
     await clearMemberData();
+    await disconnectPurchases();
     if (Capacitor.isNativePlatform()) {
       try {
         await initGoogle();
@@ -143,6 +150,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       await api("/api/mobile/account", { method: "DELETE" });
     } catch (err) {
       if (err instanceof ApiError && err.isOffline) return "No connection. Check your internet and try again.";
+      if (err instanceof ApiError && err.code === "cancel_play_subscription_first") {
+        return "You still have an active Google Play subscription. Cancel it in Google Play first (Account > Manage subscription), then delete your account so you are not charged again.";
+      }
       return "Couldn't delete your account. Please try again.";
     }
     await clearLocalProgress(freeTest.id);
@@ -150,7 +160,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     return null;
   }, [signOut]);
 
-  const value = useMemo(() => ({ state, signIn, signOut, deleteAccount }), [state, signIn, signOut, deleteAccount]);
+  const value = useMemo(() => ({ state, signIn, signOut, deleteAccount, refresh }), [state, signIn, signOut, deleteAccount, refresh]);
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }
 

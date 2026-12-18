@@ -1,3 +1,4 @@
+import { getBillingProvider } from "@/lib/billing-provider";
 import { getUserAccess, upsertUser } from "@/lib/supabase-users";
 import { sendWelcomeEmail } from "@/lib/transactional-emails";
 import { handle, jsonError, signMobileToken, verifyGoogleIdToken } from "@/lib/mobile-auth";
@@ -37,6 +38,7 @@ export async function POST(req: Request) {
         user: { id: userId, name: identity.name, email: identity.email },
         plan: access.plan,
         hasAccess: access.hasAccess,
+        billingProvider: await getBillingProvider(userId),
       },
       { headers: { "Cache-Control": "no-store" } }
     );

@@ -577,7 +577,8 @@ export default async function Home({
               <p className="mt-6 text-sm leading-relaxed text-muted-foreground">
                 If you meet these conditions and still don&apos;t pass, send us your official Life
                 in the UK Test result email or result letter, and we&apos;ll refund your Lifetime
-                Access payment in full.
+                Access payment in full. This includes Lifetime Access bought in our Android app,
+                which we refund through Google Play.
               </p>
               <p className="mt-3 text-sm font-medium">
                 No hidden terms. No small-print surprises. Just a genuine safety net.

@@ -6,6 +6,7 @@ import logo from "./data/logo.svg";
 import { navigate, onNavigate, tabOf, type Screen, type Tab } from "./navigation";
 import { flushQueue } from "./offline";
 import { restoreReminder } from "./reminders";
+import { Upgrade } from "./screens/Upgrade";
 import { Account } from "./screens/Account";
 import { Home } from "./screens/Home";
 import { TestScreen } from "./screens/TestScreen";
@@ -113,6 +114,7 @@ function Shell() {
       <main ref={scroller} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
         {screen.name === "home" && <Home />}
         {screen.name === "account" && <Account />}
+        {screen.name === "upgrade" && <Upgrade />}
         {screen.name === "test" && <TestScreen id={screen.id} />}
         {screen.name === "tips" && <Tips />}
         {screen.name === "tipCategory" && <TipCategory slug={screen.slug} />}

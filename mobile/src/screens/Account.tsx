@@ -13,6 +13,8 @@ import {
 import { buttonClass } from "@/lib/ui";
 import { Reminders } from "../components/Reminders";
 import { SignInButton } from "../components/SignInButton";
+import { navigate } from "../navigation";
+import { MANAGE_SUBSCRIPTIONS_URL, purchasesAvailable } from "../purchases";
 import { useSession } from "../session";
 
 const PLAN_LABELS: Record<string, string> = { free: "Free", premium: "Premium", lifetime: "Lifetime" };
@@ -60,6 +62,28 @@ export function Account() {
         </div>
       </dl>
 
+      {!state.hasAccess && purchasesAvailable() && (
+        <button type="button" onClick={() => navigate({ name: "upgrade" })} className={buttonClass("primary", "lg", "mt-6 w-full")}>
+          Unlock all tests
+        </button>
+      )}
+      {state.plan === "premium" && state.hasAccess && (
+        state.billingProvider === "google_play" ? (
+          <a
+            href={MANAGE_SUBSCRIPTIONS_URL}
+            target="_blank"
+            rel="noreferrer"
+            className={buttonClass("secondary", "lg", "mt-6 w-full")}
+          >
+            Manage subscription in Google Play
+          </a>
+        ) : (
+          <p className="mt-6 text-sm text-muted-foreground">
+            Your subscription is managed in your account on the website.
+          </p>
+        )
+      )}
+
       <button
         type="button"
         onClick={() => signOut()}
@@ -75,7 +99,7 @@ export function Account() {
       <h2 className="mt-12 border-b-2 border-foreground pb-3 text-2xl font-normal">Delete account</h2>
       <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
         Permanently deletes your account, your test progress and any messages you sent us. A
-        Premium subscription is cancelled with no refund, and a Lifetime plan is lost. Payment
+        Premium subscription is cancelled with no refund (a Google Play subscription must be cancelled in Google Play first), and a Lifetime plan is lost. Payment
         records are kept for tax purposes, without your name or email.
       </p>
 

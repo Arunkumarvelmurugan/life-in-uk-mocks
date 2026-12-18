@@ -7,6 +7,7 @@ import { SignInButton } from "../components/SignInButton";
 import { freeTest } from "../free-test";
 import { getLocalProgress, type LocalProgress } from "../local-progress";
 import { navigate } from "../navigation";
+import { purchasesAvailable } from "../purchases";
 import {
   dropSavedTest,
   downloadTest,
@@ -176,6 +177,11 @@ function SignedInTests() {
           You&apos;re offline. Showing your saved tests.
         </p>
       )}
+      {purchasesAvailable() && tests.some((t) => t.locked) && (
+        <button type="button" onClick={() => navigate({ name: "upgrade" })} className={buttonClass("primary", "md", "mt-4 w-full")}>
+          Unlock all {tests.length} tests
+        </button>
+      )}
       <SaveAll tests={tests} offline={offline} />
       <ul>
         {tests.map((t) => {
@@ -192,9 +198,11 @@ function SignedInTests() {
               <button
                 type="button"
                 onClick={() =>
-                  t.locked
-                    ? setNotice(`Mock Test ${t.id} is for Premium and Lifetime members.`)
-                    : navigate({ name: "test", id: t.id })
+                  !t.locked
+                    ? navigate({ name: "test", id: t.id })
+                    : purchasesAvailable()
+                      ? navigate({ name: "upgrade" })
+                      : setNotice(`Mock Test ${t.id} is for Premium and Lifetime members.`)
                 }
                 className="flex min-h-16 w-full cursor-pointer items-center gap-3 py-3 text-left"
               >

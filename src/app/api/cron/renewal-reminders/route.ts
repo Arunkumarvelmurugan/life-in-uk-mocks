@@ -35,8 +35,17 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 
+  // Google Play subscribers are reminded by Google Play itself, and their price isn't ours to quote.
+  // (Asked separately so this keeps working before the billing_provider column exists.)
+  const { data: playUsers } = await supabaseAdmin
+    .from("users")
+    .select("id")
+    .eq("billing_provider", "google_play")
+    .in("id", (users ?? []).map((u) => u.id));
+  const playIds = new Set((playUsers ?? []).map((u) => u.id));
+
   const toRemind = (users ?? []).filter(
-    (u) => u.premium_renewal_reminder_sent_for !== u.premium_current_period_end
+    (u) => !playIds.has(u.id) && u.premium_renewal_reminder_sent_for !== u.premium_current_period_end
   );
 
   if (toRemind.length === 0) {
