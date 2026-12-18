@@ -1,8 +1,17 @@
 // Stands in for the website's server actions inside the shared test screen.
-// Signed in: progress lives on the server, in the same account as the website.
+// Signed in: progress belongs to the same account as the website. It is saved on the
+// phone first and sent to the server when there is a connection (see offline.ts).
 // Signed out: it is kept on the phone (Mock Test 1 only).
-import { api, getToken } from "../api";
+import { ApiError, api, getToken } from "../api";
 import { clearLocalProgress, getLocalProgress, saveLocalProgress } from "../local-progress";
+import {
+  flushQueue,
+  getSyncedProgress,
+  pendingTestIds,
+  recordAnswer,
+  recordReset,
+  setSyncedProgress,
+} from "../offline";
 
 export interface TestProgressRow {
   answers: Record<number, number[]>;
@@ -12,8 +21,19 @@ export interface TestProgressRow {
 
 export async function getProgressForTest(testId: number): Promise<TestProgressRow | null> {
   if (!(await getToken())) return getLocalProgress(testId);
-  const { progress } = await api<{ progress: TestProgressRow | null }>(`/api/mobile/tests/${testId}/progress`);
-  return progress;
+
+  await flushQueue();
+  // Changes still waiting to be sent are newer than whatever the server has.
+  if (!(await pendingTestIds()).has(testId)) {
+    try {
+      const { progress } = await api<{ progress: TestProgressRow | null }>(`/api/mobile/tests/${testId}/progress`);
+      await setSyncedProgress(testId, progress);
+      return progress;
+    } catch (err) {
+      if (!(err instanceof ApiError && err.isOffline)) throw err;
+    }
+  }
+  return getSyncedProgress(testId);
 }
 
 export async function submitAnswer(testId: number, questionIndex: number, selected: number[]) {
@@ -27,14 +47,10 @@ export async function submitAnswer(testId: number, questionIndex: number, select
     await saveLocalProgress(testId, next);
     return next;
   }
-  const { progress } = await api<{ progress: TestProgressRow }>(`/api/mobile/tests/${testId}/answers`, {
-    method: "POST",
-    body: { questionIndex, selected },
-  });
-  return progress;
+  return recordAnswer(testId, questionIndex, selected);
 }
 
 export async function resetTestProgress(testId: number) {
   if (!(await getToken())) return clearLocalProgress(testId);
-  await api(`/api/mobile/tests/${testId}/progress`, { method: "DELETE" });
+  await recordReset(testId);
 }

@@ -1,12 +1,22 @@
 import { useCallback, useEffect, useState } from "react";
 import { ArrowRight, ChevronRight, Lock } from "lucide-react";
-import { GoogleIcon } from "@/components/google-icon";
 import { buttonClass } from "@/lib/ui";
 import { sameIndexSet } from "@/lib/utils";
 import { api } from "../api";
+import { SignInButton } from "../components/SignInButton";
 import { freeTest } from "../free-test";
 import { getLocalProgress, type LocalProgress } from "../local-progress";
 import { navigate } from "../navigation";
+import {
+  dropSavedTest,
+  downloadTest,
+  flushQueue,
+  getSavedList,
+  isTestSaved,
+  saveList,
+  snapshotProgress,
+  withPendingProgress,
+} from "../offline";
 import { useSession } from "../session";
 
 interface TestSummary {
@@ -40,36 +50,6 @@ export function Home() {
         An independent study aid. Not affiliated with or endorsed by the UK government.
       </p>
     </>
-  );
-}
-
-function SignInButton() {
-  const { signIn } = useSession();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  return (
-    <div>
-      <button
-        type="button"
-        disabled={busy}
-        onClick={async () => {
-          setBusy(true);
-          setError(null);
-          setError(await signIn());
-          setBusy(false);
-        }}
-        className={buttonClass("secondary", "lg", "w-full")}
-      >
-        <GoogleIcon />
-        {busy ? "Signing in..." : "Sign in with Google"}
-      </button>
-      {error && (
-        <p role="alert" className="mt-2 text-sm text-danger">
-          {error}
-        </p>
-      )}
-    </div>
   );
 }
 
@@ -149,13 +129,28 @@ function TestCard({
 function SignedInTests() {
   const [tests, setTests] = useState<TestSummary[] | null>(null);
   const [failed, setFailed] = useState(false);
+  const [offline, setOffline] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
   const load = useCallback(() => {
     setFailed(false);
-    api<{ tests: TestSummary[] }>("/api/mobile/tests")
-      .then((r) => setTests(r.tests))
-      .catch(() => setFailed(true));
+    (async () => {
+      await flushQueue();
+      try {
+        const { tests: fresh } = await api<{ tests: TestSummary[] }>("/api/mobile/tests");
+        saveList(fresh);
+        // A saved copy of a test the member no longer has access to is removed.
+        fresh.filter((t) => t.locked).forEach((t) => dropSavedTest(t.id));
+        setOffline(false);
+        setTests(await withPendingProgress(fresh));
+        void snapshotProgress(fresh);
+      } catch {
+        const saved = getSavedList<TestSummary[]>();
+        if (!saved) return setFailed(true);
+        setOffline(true);
+        setTests(await withPendingProgress(saved));
+      }
+    })();
   }, []);
   useEffect(load, [load]);
 
@@ -176,6 +171,12 @@ function SignedInTests() {
   return (
     <div className="px-4 py-6">
       <h2 className="border-b-2 border-foreground pb-3 text-2xl font-normal">Mock tests</h2>
+      {offline && (
+        <p role="status" className="mt-3 text-sm text-muted-foreground">
+          You&apos;re offline. Showing your saved tests.
+        </p>
+      )}
+      <SaveAll tests={tests} offline={offline} />
       <ul>
         {tests.map((t) => {
           const finished = t.answered === t.questionCount;
@@ -214,6 +215,53 @@ function SignedInTests() {
       {notice && (
         <p role="status" className="mt-4 rounded-card border border-card-border bg-muted p-4 text-sm">
           {notice}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** One tap to save every test the member can open, so they all work without a connection. */
+function SaveAll({ tests, offline }: { tests: TestSummary[]; offline: boolean }) {
+  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [, refresh] = useState(0);
+
+  const missing = tests.filter((t) => !t.locked && !isTestSaved(t.id));
+  if (progress === null && missing.length === 0) {
+    return <p className="py-3 text-sm text-muted-foreground">All your tests are saved on this phone.</p>;
+  }
+
+  async function saveAll() {
+    setFailed(false);
+    const total = missing.length;
+    setProgress({ done: 0, total });
+    for (const [done, test] of missing.entries()) {
+      try {
+        await downloadTest(test.id);
+      } catch {
+        setFailed(true);
+        break;
+      }
+      setProgress({ done: done + 1, total });
+    }
+    setProgress(null);
+    refresh((n) => n + 1);
+  }
+
+  return (
+    <div className="py-3">
+      <button
+        type="button"
+        disabled={offline || progress !== null}
+        onClick={saveAll}
+        className={buttonClass("secondary", "md", "w-full")}
+      >
+        {progress ? `Saving ${progress.done} of ${progress.total}...` : "Save all tests for offline use"}
+      </button>
+      {failed && (
+        <p role="alert" className="mt-2 text-sm text-danger">
+          Couldn&apos;t save every test. Check your connection and try again.
         </p>
       )}
     </div>

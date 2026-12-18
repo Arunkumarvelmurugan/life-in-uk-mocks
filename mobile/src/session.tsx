@@ -6,6 +6,7 @@ import { ApiError, api, clearToken, getToken, onUnauthorized, setToken } from ".
 import { GOOGLE_WEB_CLIENT_ID } from "./config";
 import { freeTest } from "./free-test";
 import { clearLocalProgress, getLocalProgress } from "./local-progress";
+import { clearMemberData } from "./offline";
 
 export interface AppUser {
   id: string;
@@ -74,13 +75,18 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     if (!(await getToken())) return setState({ status: "signedOut" });
     try {
       const me = await api<{ user: AppUser; plan: string; hasAccess: boolean }>("/api/mobile/me");
-      await Preferences.set({ key: USER_KEY, value: JSON.stringify(me.user) });
+      await Preferences.set({ key: USER_KEY, value: JSON.stringify(me) });
       setState({ status: "signedIn", ...me });
     } catch (err) {
       if (err instanceof ApiError && err.isOffline) {
         // No connection: stay signed in with what we last knew.
         const cached = (await Preferences.get({ key: USER_KEY })).value;
-        if (cached) return setState({ status: "signedIn", user: JSON.parse(cached), plan: "free", hasAccess: false });
+        if (cached) {
+          const saved = JSON.parse(cached);
+          // Older versions saved only the user; the plan is then unknown until we are online.
+          const { user = saved, plan = "free", hasAccess = false } = saved;
+          return setState({ status: "signedIn", user, plan, hasAccess });
+        }
       }
       setState({ status: "signedOut" });
     }
@@ -103,7 +109,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         signedIn: false,
       });
       await setToken(response.token);
-      await Preferences.set({ key: USER_KEY, value: JSON.stringify(response.user) });
+      const { user, plan, hasAccess } = response;
+      await Preferences.set({ key: USER_KEY, value: JSON.stringify({ user, plan, hasAccess }) });
       await moveLocalProgress();
       setState({ status: "signedIn", user: response.user, plan: response.plan, hasAccess: response.hasAccess });
       return null;
@@ -119,6 +126,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const signOut = useCallback(async () => {
     await clearToken();
     await Preferences.remove({ key: USER_KEY });
+    await clearMemberData();
     if (Capacitor.isNativePlatform()) {
       try {
         await initGoogle();

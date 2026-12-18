@@ -16,6 +16,7 @@
     "@capacitor/android": "^9.1.1",
     "@capacitor/app": "^9.0.2",
     "@capacitor/core": "^9.1.1",
+    "@capacitor/local-notifications": "^9.0.1",
     "@capacitor/preferences": "^9.0.2",
     "@capgo/capacitor-social-login": "^9.0.3",
     "@fontsource-variable/figtree": "^5.3.1",

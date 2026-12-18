@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -11,7 +11,8 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { buttonClass } from "@/lib/ui";
-import { navigate } from "../navigation";
+import { Reminders } from "../components/Reminders";
+import { SignInButton } from "../components/SignInButton";
 import { useSession } from "../session";
 
 const PLAN_LABELS: Record<string, string> = { free: "Free", premium: "Premium", lifetime: "Lifetime" };
@@ -21,12 +22,22 @@ export function Account() {
   const [error, setError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
 
-  // Signed out (by signing out, deleting the account, or an expired token): back to the start.
-  const signedOut = state.status === "signedOut";
-  useEffect(() => {
-    if (signedOut) navigate({ name: "home" });
-  }, [signedOut]);
-  if (state.status !== "signedIn") return null;
+  if (state.status === "loading") return null;
+
+  if (state.status === "signedOut") {
+    return (
+      <div className="space-y-10 px-4 py-8">
+        <section>
+          <h1 className="text-4xl font-normal tracking-tight">Account</h1>
+          <p className="mb-5 mt-3 text-sm leading-relaxed text-muted-foreground">
+            Sign in to use your Premium or Lifetime membership and keep your progress in step with the website.
+          </p>
+          <SignInButton />
+        </section>
+        <Reminders />
+      </div>
+    );
+  }
 
   return (
     <div className="px-4 py-8">
@@ -43,7 +54,9 @@ export function Account() {
         </div>
         <div className="py-4">
           <dt className="text-sm text-muted-foreground">Plan</dt>
-          <dd className="mt-0.5 font-medium">{PLAN_LABELS[state.plan] ?? state.plan}</dd>
+          <dd className="mt-0.5 font-medium">
+            {state.plan === "premium" && !state.hasAccess ? "Premium (expired)" : (PLAN_LABELS[state.plan] ?? state.plan)}
+          </dd>
         </div>
       </dl>
 
@@ -54,6 +67,10 @@ export function Account() {
       >
         Sign out
       </button>
+
+      <div className="mt-12">
+        <Reminders />
+      </div>
 
       <h2 className="mt-12 border-b-2 border-foreground pb-3 text-2xl font-normal">Delete account</h2>
       <p className="mt-4 text-sm leading-relaxed text-muted-foreground">

@@ -1,6 +1,6 @@
 // Builds the Android launcher icons and splash screens from the website logo.
 // Run with `node scripts/make-icons.mjs` after the logo changes.
-import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 
@@ -48,6 +48,26 @@ for (const dir of readdirSync(res).filter((d) => d.startsWith("drawable"))) {
   if (!existsSync(file)) continue;
   const { width, height } = await sharp(readFileSync(file)).metadata();
   await (await art(width, height, Math.min(width, height) * 0.34, NAVY)).toFile(fileURLToPath(file));
+}
+
+// Notification icon: Android draws it as a flat white shape, so the crest's light
+// details become opaque and its dark navy disc becomes see-through.
+for (const [density, factor] of Object.entries({ mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4 })) {
+  const size = Math.round(24 * factor);
+  const { data, info } = await sharp(Buffer.from(crestSvg))
+    .resize(size, size)
+    .ensureAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  for (let i = 0; i < data.length; i += 4) {
+    const luminance = (data[i] * 0.299 + data[i + 1] * 0.587 + data[i + 2] * 0.114) / 255;
+    const alpha = Math.min(1, Math.max(0, (luminance - 0.15) / 0.5)) * (data[i + 3] / 255);
+    data[i] = data[i + 1] = data[i + 2] = 255;
+    data[i + 3] = Math.round(alpha * 255);
+  }
+  const dir = new URL(`drawable-${density}/`, res);
+  mkdirSync(dir, { recursive: true });
+  await sharp(data, { raw: info }).png().toFile(fileURLToPath(new URL("ic_stat_icon.png", dir)));
 }
 
 // A large copy for the Play Store listing.

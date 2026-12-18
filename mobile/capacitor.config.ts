@@ -13,6 +13,8 @@ const config: CapacitorConfig = {
   plugins: {
     // Requests go through the phone's own networking: no browser CORS rules to open up on the website.
     CapacitorHttp: { enabled: true },
+    // Flat white crest for the status bar (made by scripts/make-icons.mjs).
+    LocalNotifications: { smallIcon: "ic_stat_icon", iconColor: "#0b1f3a" },
   },
 };
 

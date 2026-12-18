@@ -2,15 +2,30 @@ import { useEffect, useState } from "react";
 import { TestTakingClient } from "@/app/mock-tests/[testId]/test-taking-client";
 import type { MockTest } from "@/lib/tests";
 import { buttonClass } from "@/lib/ui";
-import { ApiError, api } from "../api";
+import { ApiError } from "../api";
 import { freeTest } from "../free-test";
 import { navigate } from "../navigation";
+import { downloadTest, dropSavedTest, getSavedTest } from "../offline";
 import { getProgressForTest, type TestProgressRow } from "../shims/progress-actions";
 
 type Loaded =
   | { status: "loading" }
   | { status: "ready"; test: MockTest; progress: TestProgressRow | null }
   | { status: "error"; message: string };
+
+/** Mock Test 1 is inside the app; others come from the phone's saved copy, else from the server. */
+async function loadTest(id: number): Promise<MockTest> {
+  if (id === freeTest.id) return freeTest;
+  const saved = getSavedTest(id);
+  if (saved) {
+    // Refresh the saved copy quietly; it also drops it if the membership has ended.
+    downloadTest(id).catch((err) => {
+      if (err instanceof ApiError && err.status === 403) dropSavedTest(id);
+    });
+    return saved;
+  }
+  return downloadTest(id);
+}
 
 export function TestScreen({ id }: { id: number }) {
   const [loaded, setLoaded] = useState<Loaded>({ status: "loading" });
@@ -19,11 +34,7 @@ export function TestScreen({ id }: { id: number }) {
     let cancelled = false;
     (async () => {
       try {
-        // Mock Test 1 is inside the app; the others come from the server.
-        const [test, progress] = await Promise.all([
-          id === freeTest.id ? Promise.resolve(freeTest) : api<MockTest>(`/api/mobile/tests/${id}`),
-          getProgressForTest(id),
-        ]);
+        const [test, progress] = await Promise.all([loadTest(id), getProgressForTest(id)]);
         if (!cancelled) setLoaded({ status: "ready", test, progress });
       } catch (err) {
         if (cancelled) return;
@@ -32,7 +43,7 @@ export function TestScreen({ id }: { id: number }) {
           status: "error",
           message: locked
             ? "This test is for Premium and Lifetime members."
-            : "Couldn't load this test. Check your connection and try again.",
+            : "Couldn't load this test. Connect to the internet once to save it on your phone.",
         });
       }
     })();
