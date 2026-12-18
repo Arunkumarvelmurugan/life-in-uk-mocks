@@ -1,0 +1,8 @@
+node_modules
+dist
+# Generated from ../src/lib/mock-tests-data.ts by `npm run data`
+src/data
+
+# The root .gitignore hides .env* files; these two hold no secrets.
+!.env
+!.env.devserver

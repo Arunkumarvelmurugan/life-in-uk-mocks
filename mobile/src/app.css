@@ -1,0 +1,30 @@
+/* The website's theme (colours, radii, animations) - one source of truth. */
+@import "../../src/app/globals.css";
+
+/* Where else to look for Tailwind class names. */
+@source "../../src/app/mock-tests";
+@source "../../src/components/ui/alert-dialog.tsx";
+@source "../../src/components/app-container.tsx";
+@source "../../src/lib/ui.ts";
+
+:root {
+  --font-figtree: "Figtree Variable";
+  --font-source-serif: "Source Serif 4 Variable";
+}
+
+/* An app, not a web page: no rubber-banding, tap flashes or long-press menus
+   on controls. */
+html,
+body,
+#root {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+a {
+  -webkit-touch-callout: none;
+  user-select: none;
+}

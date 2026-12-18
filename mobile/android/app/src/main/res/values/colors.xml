@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Shows behind the status and navigation bars. Must be a plain colour:
+         Capacitor paints the bars with it. -->
+    <color name="bar_background">#0b1f3a</color>
+</resources>

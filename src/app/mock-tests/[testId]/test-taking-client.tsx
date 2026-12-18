@@ -434,7 +434,12 @@ export function TestTakingClient({
               ) : isLastQuestion ? (
                 <button
                   type="button"
-                  onClick={() => setWantsResults(true)}
+                  onClick={(event) => {
+                    // In the mobile app <main> is the scrolling area; start the
+                    // results at the top. Does nothing on the website.
+                    event.currentTarget.closest("main")?.scrollTo({ top: 0 });
+                    setWantsResults(true);
+                  }}
                   className={buttonClass("primary", "lg")}
                 >
                   See results
